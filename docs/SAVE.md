@@ -4,9 +4,15 @@
 
 ## 运行方式与父本
 
-在这里的 save 测试方式中，游戏程序和中文内容来自 SD 上完整 ROM，存档使用 Slot-2 对应正版卡。它不是 slot2patch 的外挂补丁读取方式。
+SAVE 从 SD 卡读取完整游戏 ROM。当前单机基线默认使用游戏代码匹配的 Slot-2 卡带存档，缺少匹配卡带时使用 ROM 同名的 SD `.sav`。
 
 固定上游为 Wokann 的 `cache-hicode/slot2save`，提交 `1f9b601395c96b0b62a7e0cffd9b7711ce6283bc`。基础 GBARunner3 来自 Gericom 和原项目贡献者。
+
+## 当前单机基线
+
+**[下载 SAVE_A20_HBLANK_SR2.nds](../save_a20/SAVE_A20_HBLANK_SR2.nds?raw=true)** · [更新、验证与校验值](../save_a20/README.md)
+
+沿用 `SAVE_A2_HBLANK_SR2.nds` 的 Save、H1 和 SR2 路径。在 ARM7 加入 A20 对应的 Direct Sound 采样及波形声道改进。ARM9 和 ARM9i 与 H1＋SR2 对照逐字节一致。电脑回放覆盖 NR32、彩幽市和软重启。
 
 ## G1S：音频 DMA 回绕移植
 
@@ -39,6 +45,6 @@
 
 ## 审阅材料与运行包
 
-PR #2、#3 已合入本仓库 main，以上目录链接可直接阅读当前材料。原提交及 PR 讨论仍保留。这里没有提供 NDS 下载，构建产物通过 [版本表](VERSIONS.md) 的完整 SHA256 区分。
+PR #2、#3 已合入本仓库 main，原提交及讨论仍可查看。当前单机基线在本页上方下载，历史构建可通过 [版本表](VERSIONS.md) 的完整 SHA256 区分。
 
 G1S 的实机成功不自动证明 G1S+B3 已实机成功；同样，patch B3 的翻卡数值不能写成 save 的实测值。2026-11-01 的确认按两份产物分别记下，模型帧数仍然不是实机 FPS。

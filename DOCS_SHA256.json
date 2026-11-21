@@ -1,13 +1,13 @@
 {
-  "date": "2026-11-10",
-  "scope": "Navigation document hashes; README.md refreshed 2026-11-10, other entries retained from previous manifest and not revalidated during this update; excludes this manifest",
+  "date": "2026-11-21",
+  "scope": "SHA-256 for navigation documents. README.md, docs/SAVE.md and docs/VERSIONS.md refreshed for the Save A20 standalone release; other entries retained.",
   "sha256": {
-    "README.md": "1af050092dfefabd5d1e4e1109004ab072bb0bfa894e2af7a1195d18a2f8ae57",
+    "README.md": "cf8d6227122b17ba5d80bdc74904473cc95266823be74d56d9e41128ebb363ca",
     "docs/PATCH.md": "d7bc96073b3820f13c828fde335c6b1510601e3502ecef73650ea97ceda5c276",
-    "docs/SAVE.md": "ffd1bf87381c80518d66fd3d106fefb6114e439633b806da238f83c59d014692",
+    "docs/SAVE.md": "6bcd61db66d6be27473e3ecf13c2974f1273ce8679f850e93ad73859d42870d6",
     "docs/STATUS.md": "81141c3f3cf50ec1679ffa23e9e0ac24331fc009283148d2a2e1dac76a9a3bf2",
     "docs/REVIEW.md": "3a99c1ac867c4c4c407a254e622e82d7e4e12b75cc5688ad88f2a9075a631831",
-    "docs/VERSIONS.md": "f77e50869b9aeeb510ff01fc3f3529362abf56304fa553e1f72720b062ad9aab",
+    "docs/VERSIONS.md": "44c472bfe1f9ad0464ba95d4cfe0f5aefbf5d193927b91146814f007c619d061",
     "docs/RELEASE_PREPARATION.md": "cdc2ea2451662f121693cf186a40200eb8efc2d2236ca27af9d8a97b693b7ff7",
     "docs/MAINTENANCE.md": "e14f7fa5eda33ca657437e4feefe2c4bbc42bf4b0d2292e3b93b33a984152d02",
     "docs/HISTORY_D2_README.md": "898fc1b733be3f5f1c498590649a86df9f8e40f04bf1f355e32c148c84580679",

@@ -15,12 +15,12 @@
 
 - **PATCH A20 音频测试版：** [下载 NDS](audio_a18_a20/GBARunner3_A20_wave_resume.nds?raw=true) · [版本说明和 A18、A19 对照](audio_a18_a20/README.md)。用户反馈 NDSL 实机听感非常接近原生卡带；多游戏验收尚未完成。
 - **PATCH A17 对照版：** [下载 NDS](audio_a17/GBARunner3_PATCH_A17.nds?raw=true) · [下载 ZIP 与查看说明](audio_a17/README.md)。
-- **SAVE 模式：** [功能和版本资料](docs/SAVE.md)。这里的资料页尚未提供 SAVE NDS 下载。
+- **SAVE A20＋H1＋SR2 单机基线：** [下载 NDS](save_a20/SAVE_A20_HBLANK_SR2.nds?raw=true) · [更新与验证](save_a20/README.md) · [SAVE 模式说明](docs/SAVE.md)。
 - **电脑补丁工具：** [工具说明和下载](docs/TOOLS.md)。仓库中的 Windows 旧包可能出现日志输出错误；[修复源码分支](https://github.com/chr5122/GBARunner3-slot2patch-review/tree/fix/windows-tool-stdio-20261108)已通过 Windows 自动冒烟测试，实际用户环境仍需验证。
 
 ## 改进概览
 
-- **声音：** G1 修复声音 DMA 回绕相关爆音；A17–A20 是后续 PATCH 音频测试版本。
+- **声音：** G1 修复声音 DMA 回绕相关爆音。SAVE 单机基线已加入 PATCH A20 对应的音频改进。
 - **画面：** H1 改善游戏运行期间共享的 HBlank／窗口 DMA 时序，绿宝石洞穴光圈是便于观察的场景之一。
 - **重启：** SR2 修复 high-ROM SWI 解码中的半字选择问题，针对已复现的软重启异常。
 - **性能与稳定性：** 包括缓存跳转优化、SD 读取失败保护、自动生成 PRE 等工作。
