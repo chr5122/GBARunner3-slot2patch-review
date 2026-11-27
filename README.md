@@ -1,38 +1,32 @@
-# GBARunner3 卡带汉化与兼容性改进
+# GBARunner3 社区改进
 
-基于 GBARunner3 的社区实验，为 NDS / NDS Lite 上的 GBA 卡带汉化、兼容性和声音表现提供改进与测试资料。
+这个仓库记录了 GBARunner3 的卡带汉化、单机修复和本地联机开发。**v1.3 是把这些改动装进同一套 Patch／Save 程序的社区版本**。D2、G1、B3、H1、SR2、A17、A20 等是开发时使用的小修复或测试编号，原来的提交和测试记录仍可按编号查找。[查看版本沿革](docs/VERSION_HISTORY.md)
 
-## 选择运行方式
+## 下载并选择运行方式
 
-| 模式 | 游戏从哪里运行 | 正版卡带的作用 | 详细说明 |
-|---|---|---|---|
-| **PATCH：外挂补丁** | 正版卡带游戏 + SD 卡上的汉化补丁 | 读取游戏数据并使用卡带存档 | [PATCH 模式](docs/PATCH.md) |
-| **SAVE：完整 ROM** | SD 卡上的完整游戏 ROM | 使用对应卡带存档 | [SAVE 模式](docs/SAVE.md) |
+| 你想做什么 | 选哪个版本 |
+| --- | --- |
+| 在 NDS／NDSL 上从 Slot-2 正版卡带运行，实时加载 SD 卡上的差分补丁 | [v1.3 Patch 版](releases/v1.3/GBARunner3_slot2patch1.3.nds?raw=true) |
+| 在 3DS／DSi／NDSL 上通过 TWiLight Menu++ 运行 SD 卡上的完整游戏文件 | [v1.3 Save 版](releases/v1.3/GBARunner3.nds?raw=true) |
+| 留一份单机对照，或只验证音频、HBlank 和软重启 | [Save A20＋H1＋SR2 单机基线](save_a20/README.md) |
+| 在电脑上制作卡带差分补丁 | [电脑工具与下载](docs/TOOLS.md) |
 
-两种模式需要使用各自对应的 GBARunner3 版本。本仓库不提供游戏 ROM、BIOS 或存档。
+Patch 使用卡带存档。Save 默认使用匹配的 Slot-2 卡带存档，没有匹配卡带时使用 SD 上的存档。联机前双方选择同一种模式。火红、叶绿、绿宝石可用 RFU 或虚拟有线，红、蓝宝石走虚拟有线。配置、键位和实机验证范围见 [v1.3 使用说明](releases/v1.3/README.md)。
 
-## 下载与工具
+## v1.3 是怎么来的
 
-- **v1.3 本地联机实验版：** [下载与使用说明](releases/v1.3/README.md) · [版本更新](releases/v1.3/CHANGELOG.md)。包含 RFU、虚拟有线及 Patch / Save 两种程序；具体测试范围见说明。
+| 阶段 | 主要变化 | 记录 |
+| --- | --- | --- |
+| 单机修复 | D2／romopt 启动和预缓存，G1／G1S 声音回绕，R1 的 SD 缓存读取保护，B3 缓存跳转 | [Patch 记录](docs/PATCH.md) · [Save 记录](docs/SAVE.md) |
+| 单机基线 | H1 修复 HBlank／窗口 DMA 时序，SR2 修复软重启；A16–A20 改进声音，Save 后来同步 A20 | [H1＋SR2](h1_sr2_mainline/README.md) · [A17 对照](audio_a17/README.md) · [A18–A20 对照](audio_a18_a20/README.md) |
+| v1.2 联机阶段 | 加入 RFU，无线退出、3DS 启动和 SD 存档读取逐项修复 | [v1.2 历史更新](docs/V1_2_HISTORY.md) |
+| v1.3 公开整合 | 游戏内开关联机、虚拟有线扩展到三世代五作、写卡防爆音和 RTC 自动回退 | [v1.3 更新日志](releases/v1.3/CHANGELOG.md) |
 
-- **PATCH A20 音频测试版：** [下载 NDS](audio_a18_a20/GBARunner3_A20_wave_resume.nds?raw=true) · [版本说明和 A18、A19 对照](audio_a18_a20/README.md)。用户反馈 NDSL 实机听感非常接近原生卡带；多游戏验收尚未完成。
-- **PATCH A17 对照版：** [下载 NDS](audio_a17/GBARunner3_PATCH_A17.nds?raw=true) · [下载 ZIP 与查看说明](audio_a17/README.md)。
-- **SAVE A20＋H1＋SR2 单机基线：** [下载 NDS](save_a20/SAVE_A20_HBLANK_SR2.nds?raw=true) · [更新与验证](save_a20/README.md) · [SAVE 模式说明](docs/SAVE.md)。
-- **电脑补丁工具：** [工具说明和下载](docs/TOOLS.md)。仓库中的 Windows 旧包可能出现日志输出错误；[修复源码分支](https://github.com/chr5122/GBARunner3-slot2patch-review/tree/fix/windows-tool-stdio-20261108)已通过 Windows 自动冒烟测试，实际用户环境仍需验证。
+11 月 25 日和 26 日各有一份叫 v1.3 的构建。GitHub 提供的是 **11 月 26 日整合版**，它汇总了中间标为 v1.3.1、v1.3.2、v1.3.3 的测试改动。[版本和校验值](docs/VERSIONS.md)
 
-## 改进概览
+## 查源码、测试和上游审阅
 
-- **声音：** G1 修复声音 DMA 回绕相关爆音。SAVE 单机基线已加入 PATCH A20 对应的音频改进。
-- **画面：** H1 改善游戏运行期间共享的 HBlank／窗口 DMA 时序，绿宝石洞穴光圈是便于观察的场景之一。
-- **重启：** SR2 修复 high-ROM SWI 解码中的半字选择问题，针对已复现的软重启异常。
-- **性能与稳定性：** 包括缓存跳转优化、SD 读取失败保护、自动生成 PRE 等工作。
+- **查看代码和构建。** [v1.3 双版本源码](releases/v1.3/GBARunner3-v1.3-source.tar.gz?raw=true) · [历史测试状态](docs/STATUS.md) · [版本指纹](docs/VERSIONS.md)
+- **逐项审阅小修复。** Wokann 仓库的 PR 分别审阅对应功能，状态见 [上游 PR 索引](docs/UPSTREAM_PRS.md)。本仓库内部哪些材料已经整合，见 [审阅材料](docs/REVIEW.md)。
 
-H1、SR2 分别有用户实机成功反馈；[H1＋SR2 代码整合记录](h1_sr2_mainline/README.md)中的最终组合已通过电脑回放，不能将单项反馈直接当成该组合的完整实机验收。A20 的听感反馈属于实际试听，不代表所有游戏或设备已经验证。
-
-## 开发与验证
-
-- [PATCH 完整源码（固定版本）](https://github.com/chr5122/GBARunner3/tree/65866604e5fd4e90c51eb32e6ea34bb251d075c4) · [版本和校验值](docs/VERSIONS.md) · [版本沿革](docs/VERSION_HISTORY.md)
-- [测试与验证状态](docs/STATUS.md) · [审阅材料](docs/REVIEW.md) · [文件整理说明](docs/FILE_ORGANIZATION.md)
-- 向 Wokann 提交的 [H1 PR #9](https://github.com/Wokann/GBARunner3/pull/9) 和 [SR2 PR #10](https://github.com/Wokann/GBARunner3/pull/10) 均处于待审状态；[其他 PR 索引](docs/UPSTREAM_PRS.md)。社区整合不代表上游已合并。
-
-GBARunner3 基础项目来自 [Gericom 及原项目贡献者](https://github.com/Gericom/GBARunner3)，Slot-2 分支来自 [Wokann（卧看微尘）](https://github.com/Wokann/GBARunner3)。感谢所有作者和测试者；相关来源见 [NOTICE](NOTICE.md)。
+GBARunner3 源自 Gericom 及项目贡献者，Slot-2 Patch／Save 基线源自卧看微尘（Wokann）。相关署名与许可证见 [NOTICE](NOTICE.md)。

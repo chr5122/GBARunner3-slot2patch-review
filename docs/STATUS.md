@@ -1,5 +1,12 @@
 # 验证状态与结果
 
+## 1.2 与 1.3 联机阶段
+
+- **v1.2 SaveIO Guard** 的记录包括读错、短读等故障注入，以及火红 Patch／叶绿 Save 到达无线柜台的 2,350 帧模拟器回放。[v1.2 历史更新](V1_2_HISTORY.md)
+- **v1.3** 的开发记录包括部分 NDSL＋3DS 实机联机、进房走动和写卡防爆音。11 月 26 日整合构建完成了 melonDS 双机 900 帧回归。三态 RTC 及部分地区和跨版本组合仍待实机验证。[v1.3 验证条目](../releases/v1.3/CHANGELOG.md)
+
+## 单机与早期候选
+
 **2026-11-02 社区 PATCH 主线已整合 H1＋SR2**（含跨行状态一致采样加固）。[整合记录](../h1_sr2_mainline/README.md) · [完整源码](https://github.com/chr5122/GBARunner3/tree/65866604e5fd4e90c51eb32e6ea34bb251d075c4)。H1/SR2 分别有用户实机成功反馈；最终组合通过电脑回归，仍待实机复测。A2 未加入，save 线本轮未改。
 
 [返回首页](../README.md) · [patch](PATCH.md) · [save](SAVE.md) · [版本指纹](VERSIONS.md)
