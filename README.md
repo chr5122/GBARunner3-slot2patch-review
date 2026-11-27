@@ -13,6 +13,8 @@
 
 ## 下载与工具
 
+- **v1.3 本地联机实验版：** [下载与使用说明](releases/v1.3/README.md) · [版本更新](releases/v1.3/CHANGELOG.md)。包含 RFU、虚拟有线及 Patch / Save 两种程序；具体测试范围见说明。
+
 - **PATCH A20 音频测试版：** [下载 NDS](audio_a18_a20/GBARunner3_A20_wave_resume.nds?raw=true) · [版本说明和 A18、A19 对照](audio_a18_a20/README.md)。用户反馈 NDSL 实机听感非常接近原生卡带；多游戏验收尚未完成。
 - **PATCH A17 对照版：** [下载 NDS](audio_a17/GBARunner3_PATCH_A17.nds?raw=true) · [下载 ZIP 与查看说明](audio_a17/README.md)。
 - **SAVE A20＋H1＋SR2 单机基线：** [下载 NDS](save_a20/SAVE_A20_HBLANK_SR2.nds?raw=true) · [更新与验证](save_a20/README.md) · [SAVE 模式说明](docs/SAVE.md)。
