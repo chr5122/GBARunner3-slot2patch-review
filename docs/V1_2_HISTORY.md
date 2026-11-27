@@ -1,6 +1,6 @@
 # v1.2 本地无线联机阶段
 
-v1.2 是从 A20／H1／SR2 单机改进过渡到 v1.3 双模联机的历史版本。这一阶段已有本地测试包 `rfu-saveio-guard-20261121`，本页补录其更新和产物指纹。GitHub 的公开下载入口是 11 月 26 日的 v1.3 整合版。[版本沿革](VERSION_HISTORY.md) · [v1.3 下载](../releases/v1.3/README.md)
+v1.2 在 1.1 A20 单机版的基础上加入 RFU 本地无线。之后的 1.3 保留 RFU 并加入虚拟有线，成为本地双模版。这一阶段已有本地测试包 `rfu-saveio-guard-20261121`，本页补录其更新和产物指纹。GitHub 的公开下载入口是 11 月 26 日的 v1.3 整合版。[版本沿革](VERSION_HISTORY.md) · [v1.3 下载](../releases/v1.3/README.md)
 
 | 更新 | 解决的问题 |
 | --- | --- |
@@ -22,4 +22,4 @@ v1.2 是从 A20／H1／SR2 单机改进过渡到 v1.3 双模联机的历史版�
 | `GBARunner3_A20_wave_resume_RFU_SAVEIO_GUARD.nds`（Patch） | `6217e1227f9d6dc1a8582fb007d1919fac9840845289e1634ca464b4d442d8b8` |
 | `SAVE_A20_HBLANK_SR2_RFU_SAVEIO_GUARD.nds`（Save） | `0df2b5cab8dafa83ed099bd08517ab4ade680548cfc5127c97f5dde20f80440d` |
 
-11 月 21 日已另行上传的 Save A20＋H1＋SR2 是单机对照包，使用独立文件和校验值。[单机基线详情](../save_a20/README.md)
+11 月 21 日已另行上传的 Save A20＋H1＋SR2 归入 1.1 单机版，使用独立文件和校验值。[单机基线详情](../save_a20/README.md)

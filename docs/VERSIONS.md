@@ -2,12 +2,15 @@
 
 | 版本 | 位置 | 指纹 |
 | --- | --- | --- |
-| v1.3 · 2026-11-26 | [社区整合下载](../releases/v1.3/README.md) | [Patch、Save、配置及源码 SHA-256](../releases/v1.3/SHA256SUMS.txt) |
+| 1.0 · Wokann 基线 | [上游源码](https://github.com/Wokann/GBARunner3) | [固定上游提交](#固定上游与-patch-基准) |
+| 1.1 · A20 单机版 | [Patch A20](../audio_a18_a20/README.md) · [Save A20＋H1＋SR2](../save_a20/README.md) | [Patch 校验值](../audio_a18_a20/SHA256SUMS.txt) · [Save 校验值](../save_a20/SHA256SUMS.txt) |
 | v1.2 · 2026-11-21 | [历史测试包记录](V1_2_HISTORY.md) | [Patch／Save 二进制指纹](V1_2_HISTORY.md#11-月-21-日产物) |
+| v1.3 · 2026-11-26 | [社区整合下载](../releases/v1.3/README.md) | [Patch、Save、配置及源码 SHA-256](../releases/v1.3/SHA256SUMS.txt) |
+| 1.4 Online · 计划中 | [版本路线](VERSION_HISTORY.md#版本编号) | 待定 |
 
 [查看从单机修复到 v1.3 的版本关系](VERSION_HISTORY.md)
 
-## 单机基线与历史指纹
+## 1.1 单机版与早期构建指纹
 
 **2026-11-21 更新。** [SAVE A20＋H1＋SR2 单机基线](../save_a20/README.md)已提供下载。它在 SAVE A2＋H1＋SR2 上补齐 PATCH A20 对应音频改进，文件 `SAVE_A20_HBLANK_SR2.nds` 为 217088 字节，SHA-256 为 `13c45125b64864e4cfa2b837354db6a51190479054d33d38d304cfd1e85d60f9`。
 

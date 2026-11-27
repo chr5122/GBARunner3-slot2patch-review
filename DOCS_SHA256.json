@@ -2,21 +2,21 @@
   "date": "2026-11-28",
   "scope": "SHA-256 for navigation documents listed below.",
   "sha256": {
-    "README.md": "c3b153c51691bd7103adb0d538ed01d4fda2b8982bee92acc85e097a14918717",
+    "README.md": "43c9331ce9a785b70a5733d6181ce75cd80487137b4fe8aac5c363569c400032",
     "docs/PATCH.md": "d7bc96073b3820f13c828fde335c6b1510601e3502ecef73650ea97ceda5c276",
-    "docs/SAVE.md": "6bcd61db66d6be27473e3ecf13c2974f1273ce8679f850e93ad73859d42870d6",
+    "docs/SAVE.md": "3c96a4989faa67532c0c119f8a48c51cba1eabf8f211be8dd08fcfb1d1e081d4",
     "docs/STATUS.md": "9158c9b3ea4bf70e8609764d6b07109e79fef4f507fac0c07c1918c89195ace8",
     "docs/REVIEW.md": "3a99c1ac867c4c4c407a254e622e82d7e4e12b75cc5688ad88f2a9075a631831",
-    "docs/VERSIONS.md": "dff3189f2ddb81559424660c64f4705fdadbcdbf8265dc1ea960f8f0f2549b4e",
+    "docs/VERSIONS.md": "2725811d4d61b3a69baa32c0f1e614a7a2631bf6dc95dd92d135d5584524e0e6",
     "docs/RELEASE_PREPARATION.md": "cdc2ea2451662f121693cf186a40200eb8efc2d2236ca27af9d8a97b693b7ff7",
-    "docs/MAINTENANCE.md": "f16e0a3bb4e86be68b9557144e3306ac29df2614c6a06311b921e70b7c447860",
+    "docs/MAINTENANCE.md": "2c4366986fbe76d751e874b7e766685a1b4c34d76b4bfa4546df94eb43022066",
     "docs/HISTORY_D2_README.md": "898fc1b733be3f5f1c498590649a86df9f8e40f04bf1f355e32c148c84580679",
     "docs/archive/README_D2_G1.original.txt": "6d361b0c783c7fcbc1595f715c426861efc4878932abe078321e3c560884334b",
     "docs/TOOLS.md": "458f934b967e0142f250dd360290c8419077f9aee5e8bdc255cf86da9c5912cf",
-    "docs/VERSION_HISTORY.md": "947236737c4c6d3d50f0ca7d3a635e66e15ec56a7f5c2ba6f1f9ae6aa29f8e02",
+    "docs/VERSION_HISTORY.md": "0ee7b1e24b97019eef4ed72f87dfbb2994e014233c4bdbaba2c8a8c1c07d8b6f",
     "docs/UPSTREAM_PRS.md": "f667da57c826ed3eeb98495af70ac936f12cb708e2da6f59b7876fe5b58d18d9",
     "h1_sr2_mainline/README.md": "5e971efe7c777b8df04e7047224dbb57b0593c7e6f3f378814f14c086f6c1335",
     "audio_a17/README.md": "dcbda94fc288d630ed4283b7c1652e4e89154c2275ec0cc55feef9fdea423150",
-    "docs/V1_2_HISTORY.md": "728beba29478e2d4c3d82c82373dfe69916c426fb86ac4d70dccea6fdeeb4750"
+    "docs/V1_2_HISTORY.md": "ce17d2bc16c3922a27ae0b834a4e84c3895826c73fb84c545fbabba2f5b9d195"
   }
 }

@@ -2,7 +2,7 @@
 
 GitHub 下载对应 **2026-11-26 的 v1.3 社区整合构建**。11 月 25 日早期构建也使用 v1.3 标识，v1.3.1–v1.3.3 是中间测试构建。本文按时间倒序保留各阶段改动与验证记录。[版本沿革](../../docs/VERSION_HISTORY.md) · [v1.2 历史更新](../../docs/V1_2_HISTORY.md)
 
-基线：GitHub 公开仓库 [`chr5122/GBARunner3-slot2patch-review`](https://github.com/chr5122/GBARunner3-slot2patch-review) 的 `A20 音频 + H1 画面/窗口 DMA + SR2 软重启` 单机基线。以下所有更新均完整保留 A20 音频与单机基线改动。
+这批改动从社区 1.1 A20 单机版和 1.2 RFU 本地无线版逐步累积。1.3 的 Patch 与 Save 继承 A20 音频、H1 画面／窗口 DMA 和 SR2 软重启。[版本沿革](../../docs/VERSION_HISTORY.md)
 
 ## 2026-11-26 — **`v1.3` 社区整合版（GitHub 下载）** / `GBARunner3-v1.3-release-20261126`
 - **定版说明**：将 `v1.3.3` 正式定版为 **`GBARunner 3 v1.3`** 最终发布版，完整汇总 `r15` / `v1.3.1` / `v1.3.2` / `v1.3.3` 全部功能与修复：

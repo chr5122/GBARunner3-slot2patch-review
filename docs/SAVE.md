@@ -8,7 +8,7 @@ SAVE 从 SD 卡读取完整游戏 ROM。当前单机基线默认使用游戏代�
 
 固定上游为 Wokann 的 `cache-hicode/slot2save`，提交 `1f9b601395c96b0b62a7e0cffd9b7711ce6283bc`。基础 GBARunner3 来自 Gericom 和原项目贡献者。
 
-## 当前单机基线
+## 1.1 单机版
 
 **[下载 SAVE_A20_HBLANK_SR2.nds](../save_a20/SAVE_A20_HBLANK_SR2.nds?raw=true)** · [更新、验证与校验值](../save_a20/README.md)
 
