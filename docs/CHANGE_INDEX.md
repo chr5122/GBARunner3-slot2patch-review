@@ -29,7 +29,7 @@
 | RFU 接入 | 用掌机本地 Wi-Fi 模拟 GBA 无线适配器。 |
 | RFU-Exit | 补齐交换或对战退出时的确认与收尾。 |
 | RFU-JIT | 接入 JIT 无线回调与高位 ROM 缓存地址映射。 |
-| PopFix | 清理 FIFO 和总音量开关切换时的残留采样，平滑过渡以减少标题页爆音。 |
+| PopFix | 清理 FIFO 和总音量开关切换时的残留采样，平滑过渡以减少标题页爆音。[Save 上游 PR #13](https://github.com/Wokann/GBARunner3/pull/13) |
 | FlashFast | 批量读取 Flash 存档，减少标题页转到读档菜单时的卡顿。 |
 | Save 音频与缓存 | 将 A16–A20 音频改进移入联机构建的 Save 线，并修复代码复制后的缓存同步。 |
 | WiFiInit | 启动时等待 ARM7 无线就绪，处理 3DS 与 NDSL 互相搜不到的问题。 |
