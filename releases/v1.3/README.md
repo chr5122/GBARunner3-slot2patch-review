@@ -22,4 +22,6 @@
 
 项目记录覆盖部分 NDSL＋3DS 实机联机、进房走动与写卡防爆音测试。11 月 26 日定版记录了 melonDS 双机 900 帧回归。三态 RTC、部分日美版及跨版本组合仍需逐项实机验证。[各阶段验证记录](CHANGELOG.md)
 
-GBARunner3 来自 Gericom 及项目贡献者，Patch／Save 基线来自卧看微尘（Wokann）。部分 NTR Wi-Fi 初始化参考 BlocksDS DSWifi 的 MIT 实现，相关许可和署名随源码保留。项目整体发布许可的询问仍待回复。[许可讨论](https://github.com/Gericom/GBARunner3/issues/208#issuecomment-7121486039)
+## 代码来源与署名
+
+GBARunner3 来自 Gericom 及项目贡献者，Patch／Save 基线来自卧看微尘（Wokann）。RFU 联机逻辑由本项目实现，GBARunner2 的 `wifi_link` 提供架构参考，未复制其源码。部分 NTR Wi-Fi 初始化代码改编自 BlocksDS DSWifi，源码保留其 MIT 许可、作者署名及基础项目的原有声明。
