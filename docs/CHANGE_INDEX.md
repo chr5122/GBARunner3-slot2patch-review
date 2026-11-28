@@ -20,7 +20,7 @@
 | A18 | 波形声道按 NR32 音量档位量化。 | [A18–A20 实验归档](../audio_a18_a20/README.md) |
 | A19 | 播放中从一个非零音量档切到另一个档时更新波形。 | [A18–A20 实验归档](../audio_a18_a20/README.md) |
 | A20 | 补上活动声道从静音恢复到不同档位时的波形重建。 | [A18–A20 实验归档](../audio_a18_a20/README.md) · [上游音频 PR #11](https://github.com/Wokann/GBARunner3/pull/11) |
-| Save A20 | 把同一批音频改进移入 Save 单机基线，沿用 H1 与 SR2。 | [1.1 Save 下载与验证](../save_a20/README.md) |
+| Save A20 | 把同一批音频改进移入 Save 单机基线，沿用 H1 与 SR2。 | [1.1 Save 下载与验证](../save_a20/README.md) · [上游 PR #12](https://github.com/Wokann/GBARunner3/pull/12) |
 
 ## 1.2 RFU 本地无线
 

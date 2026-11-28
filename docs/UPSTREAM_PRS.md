@@ -2,7 +2,7 @@
 
 本页索引逐项提交到 **Wokann/GBARunner3** 的代码 PR。社区发布包的版本关系见 [版本沿革](VERSION_HISTORY.md)，本仓库自己的 PR 可在 [审阅材料](REVIEW.md) 中查找。
 
-本次核对时，#2–#10 为开放的草稿，#11 已开放审阅。
+本次核对时，#2–#10 和 #12 为开放的草稿，#11 已开放审阅。
 
 | 上游 PR | 内容 | 目标分支 | 前置 |
 |---|---|---|---|
@@ -16,6 +16,7 @@
 | [Wokann #9](https://github.com/Wokann/GBARunner3/pull/9) | patch：H1 共享 HBlank 时序／卡带复制期间窗口 DMA0 维护 | `cache-hicode/slot2patch` | #2；不捆绑其他功能 |
 | [Wokann #10](https://github.com/Wokann/GBARunner3/pull/10) | patch 的 SR2 高 ROM SWI 半字选择修复 | `cache-hicode/slot2patch` | 见 PR |
 | [Wokann #11](https://github.com/Wokann/GBARunner3/pull/11) | patch 音频改进，含 A18–A20 | `cache-hicode/slot2patch` | 见 PR |
+| [Wokann #12](https://github.com/Wokann/GBARunner3/pull/12) | Save 的 A20 音频移植，仅 4 个 ARM7 文件 | `cache-hicode/slot2save` | 直接基于 `1f9b601` |
 
 建议 patch 侧先看 #2，再独立看 #3、#5、#7、#8、#9；save 侧 #4、#6 可分别审阅。后续合并需重新核对组合后的构建、链接布局与实机行为。
 
