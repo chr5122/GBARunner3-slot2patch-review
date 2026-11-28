@@ -58,6 +58,6 @@
 
 具体 ROM 范围和逐项验证见 [1.3 完整更新日志](../releases/v1.3/CHANGELOG.md)，程序、配置和源码见 [1.3 下载](../releases/v1.3/README.md)。
 
-## 1.4 Online
+## 1.4 Online 测试中
 
-公网联机处于原型开发阶段。后续发布后在这里补入对应改动与验证记录。[版本路线](VERSION_HISTORY.md#版本编号)
+已有 Patch／Save 公网联机原型、Wi-Fi 配置读取及 UDP 中继。跨网络的双机发现、交换和对战仍待实机验收。[测试状态](STATUS.md#14-online-测试中)

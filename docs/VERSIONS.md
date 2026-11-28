@@ -6,7 +6,7 @@
 | 1.1 · A20 单机版 | [Patch A20](../audio_a18_a20/README.md) · [Save A20＋H1＋SR2](../save_a20/README.md) | [Patch 校验值](../audio_a18_a20/SHA256SUMS.txt) · [Save 校验值](../save_a20/SHA256SUMS.txt) |
 | v1.2 · 2026-11-21 | [历史测试包记录](V1_2_HISTORY.md) | [Patch／Save 二进制指纹](V1_2_HISTORY.md#11-月-21-日产物) |
 | v1.3 · 2026-11-26 | [社区整合下载](../releases/v1.3/README.md) | [Patch、Save、配置及源码 SHA-256](../releases/v1.3/SHA256SUMS.txt) |
-| 1.4 Online · 计划中 | [版本路线](VERSION_HISTORY.md#版本编号) | 待定 |
+| 1.4 Online · 测试中 | [测试状态](STATUS.md#14-online-测试中) | 以测试包清单为准 |
 
 [查看从单机修复到 v1.3 的版本关系](VERSION_HISTORY.md)
 
