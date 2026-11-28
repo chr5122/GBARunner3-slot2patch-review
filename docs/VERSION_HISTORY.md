@@ -1,6 +1,6 @@
 # GBARunner3 版本沿革
 
-[首页](../README.md) · [下载 v1.3](../releases/v1.3/README.md) · [版本指纹](VERSIONS.md) · [Wokann 上游 PR](UPSTREAM_PRS.md)
+[首页](../README.md) · [下载 v1.3](../releases/v1.3/README.md) · [版本指纹](VERSIONS.md) · [小更新索引](CHANGE_INDEX.md) · [Wokann 上游 PR](UPSTREAM_PRS.md)
 
 ## 版本编号
 
