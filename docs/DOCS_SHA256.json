@@ -2,7 +2,7 @@
   "date": "2026-11-30",
   "scope": "SHA-256 of the listed navigation documents. Paths are relative to the repository root.",
   "sha256": {
-    "README.md": "9db916aade5e97324bedc6a46a7d678e5a46ae38052da03b43f5a8e5024c3dd3",
+    "README.md": "3be2f81a2c3cac57f9e1276b969f6b0fc2612490235f1f5d5438175f3c85ae41",
     "docs/CHANGE_INDEX.md": "5c76e8953bc79d2362e81f722401a08ec00d04e7c2d9dfd574c7509cfccef3d7",
     "docs/FILE_ORGANIZATION.md": "365229b2aed5aff7227074f4fa909a047147c33ed7be808a1baeff7457206000",
     "docs/HISTORY_D2_README.md": "694ade22d27196c8c693e29d4e1c7ffa1af47124d7dc6aecddd3928b62ad3b3d",
