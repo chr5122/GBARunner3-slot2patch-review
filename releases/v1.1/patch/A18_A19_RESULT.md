@@ -118,10 +118,12 @@ A19 让 510、469、402 的许多持续换档最终到达正确波形，稳定�
 
 ## 原始数据
 
-- [逐音符频谱、整体响度、对齐锚点](A18_A19_raw/spectra.json)
-- [逐寄存器事件的延迟、周期、匹配计数和跳变](A18_A19_raw/events.json)
-- [换档交接与静音恢复逐事件结果](A18_A19_raw/A19_PHASE_FOLLOWUP.json) · [复核脚本](A18_A19_raw/followup_phase_audit.py)
-- [输入散列与观察器一致性复核](A18_A19_raw/validation.json)
-- [422 原始曲目回放](A18_A19_raw/traced/422/)；[其余四首已校验回放](A18_A19_raw/traced_verified/)；[mGBA 精细参考](A18_A19_raw/reference_events/)
-- [实时换档控制](A18_A19_raw/traced/all/)；[直接起音控制](A18_A19_raw/traced/direct/)；[跨静音换档控制](A18_A19_raw/traced/mute_cross/)
+以下路径来自当时的测试目录，原始数据尚未公开。
+
+- 逐音符频谱、整体响度、对齐锚点（`A18_A19_raw/spectra.json`）
+- 逐寄存器事件的延迟、周期、匹配计数和跳变（`A18_A19_raw/events.json`）
+- 换档交接与静音恢复逐事件结果（`A18_A19_raw/A19_PHASE_FOLLOWUP.json`） · 复核脚本（`A18_A19_raw/followup_phase_audit.py`）
+- 输入散列与观察器一致性复核（`A18_A19_raw/validation.json`）
+- 422 原始曲目回放（`A18_A19_raw/traced/422/`）；其余四首已校验回放（`A18_A19_raw/traced_verified/`）；mGBA 精细参考（`A18_A19_raw/reference_events/`）
+- 实时换档控制（`A18_A19_raw/traced/all/`）；直接起音控制（`A18_A19_raw/traced/direct/`）；跨静音换档控制（`A18_A19_raw/traced/mute_cross/`）
 - 运行目录保留寄存器 CSV、分声道 PCM、启动参数、输入散列与运行收据。DS 的 `wave_samples.i32` 为 27 个 little-endian int32 一组。列依次为时钟、DS 通道 6/7/12/13 各自的样本／位置／源地址／控制字／定时器／FIFO 深度，最后两列为 PSG3 左右混音值。参考的 `wave_samples_ref.bin` 每组是 u32 时钟、i16 左和 i16 右。

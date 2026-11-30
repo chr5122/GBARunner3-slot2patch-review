@@ -1,0 +1,26 @@
+{
+  "date": "2026-11-30",
+  "scope": "SHA-256 of the listed navigation documents. Paths are relative to the repository root.",
+  "sha256": {
+    "README.md": "04bf0b415a50c07b57d6c40478dc59b3fe940996dac0c2423b115cfe84ebe686",
+    "docs/CHANGE_INDEX.md": "5c76e8953bc79d2362e81f722401a08ec00d04e7c2d9dfd574c7509cfccef3d7",
+    "docs/FILE_ORGANIZATION.md": "365229b2aed5aff7227074f4fa909a047147c33ed7be808a1baeff7457206000",
+    "docs/HISTORY_D2_README.md": "694ade22d27196c8c693e29d4e1c7ffa1af47124d7dc6aecddd3928b62ad3b3d",
+    "docs/MAINTENANCE.md": "61d15052733c5a6b5e816c4ddb5c547304be8f3c2298883a6820ad6bc1f587a5",
+    "docs/PATCH.md": "84355283536bde24974f8a74b5e1e916c903fb217eab266b3df39034dbd3ab6d",
+    "docs/RELEASE_PREPARATION.md": "19dd4bad79a69e0b9a33862ae8a55ff897756b52cba9d0e13c90921a50df9bbe",
+    "docs/REVIEW.md": "f8a0ba38fbf75f6fc69e763eee7e52e53cc3960af56736f28e1b5ce8f8594524",
+    "docs/SAVE.md": "76f13d22f3356756f6237e012f136875c1365f30e9e137aee85f4f3a5d9af451",
+    "docs/STATUS.md": "4be3a2492148939b5fbfe915232f503a398eb9e8773bdd4baea3f67681e84076",
+    "docs/TOOLS.md": "458f934b967e0142f250dd360290c8419077f9aee5e8bdc255cf86da9c5912cf",
+    "docs/UPSTREAM_PRS.md": "80ad14614f10c56ffa02de44f33ab2f6d02588fcdf32ee8e8e6b26205d518c1c",
+    "docs/V1_2_HISTORY.md": "8bf40f7f8b49d7907fefd519137da2cd05c9ba6a41a1376529147832778ebdd1",
+    "docs/VERSIONS.md": "4a6fd3951f43efd8fe98a09311640db79d7ad53c3745f9069b4e8eb50db7ae9a",
+    "docs/VERSION_HISTORY.md": "61cd33e048049ce2348f261471d4d644c45702ff0227c9ac6147e32728d312b3",
+    "docs/archive/README_D2_G1.original.txt": "6d361b0c783c7fcbc1595f715c426861efc4878932abe078321e3c560884334b",
+    "docs/archive/early-review/README.md": "5e106f038867e0c4d49c07bdc65d0620fb15f4b361c8de534a0cb641f0eab2d2",
+    "docs/archive/early-review/audio_a17/README.md": "5174e1e71822f705c1db99f1e5c3fe854b283966fe473a8e35092c9654414fc0",
+    "docs/archive/early-review/h1_sr2_mainline/README.md": "5e971efe7c777b8df04e7047224dbb57b0593c7e6f3f378814f14c086f6c1335",
+    "releases/v1.1/README.md": "199d35c05a82dba3f4926ab3edbe8f423aaa1bd0312233a8e750324b4cabb49e"
+  }
+}

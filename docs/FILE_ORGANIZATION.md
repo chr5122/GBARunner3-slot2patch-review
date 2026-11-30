@@ -1,15 +1,12 @@
 # 文件整理说明
 
-2026-11-10 对 main 的文件树按 Git blob 身份检查。首页已按运行方式、下载、改进和开发资料重新整理；旧文件路径维持原样，方便现有链接和审阅记录继续使用。
+| 目录 | 内容 |
+| --- | --- |
+| [releases/](../releases/) | 1.1 A20 单机版与 1.3 本地联机整合版。1.4 Online 测试包通过 [GitHub Releases](https://github.com/chr5122/GBARunner3-slot2patch-review/releases/tag/v1.4-online-prototype) 分发。 |
+| [历史归档](archive/early-review/README.md) | 早期固件、源码片段、差异文件和验证记录。 |
+| [slot2patch_tool_v2/](../slot2patch_tool_v2/) | 电脑端工具、下载包、按游戏代码区分的配置和 Windows 构建所需源码。 |
+| [.github/](../.github/) | GitHub Actions 工作流。 |
 
-## 确认内容相同的文件
+2026-11-10 曾按 Git blob 核对历史文件。个别源码和截图内容相同，仍对应不同构建或观察时点。工具包中的 301 份游戏配置按文件名识别游戏，内容相同也可能服务于不同游戏代码。本次迁移保留这些材料和标识。
 
-- `h1_sr2_mainline/source/SdCache/SdCache.c` 与 `h1_window_dma/tested-combination/SdCache.c` 内容相同，分别处于整合与单项测试记录中。
-- `rom_gba_optional/screenshots/` 中部分不同测试名称的截图内容相同；例如 `a_card0.png`、`a_frame_360.png`、`a_frame_1080.png`。这些名称记录不同实验和观察时刻，内容相同本身不证明可以删除。
-- `slot2patch_tool_v2/src/Open GUI.bat` 与 `打开界面.bat` 内容相同，是不同语言的启动入口。
-
-仓库还包含 301 个按游戏代码命名的 `_gba/configs/*.json`。其中有内容相同的配置，但运行时按文件名识别对应游戏，不能因为内容一致就合并或删除。
-
-不同版本的 NDS、不同阶段的测试结果、源代码快照和对应校验值也可能看起来相似，仍有各自的对照或追溯用途。A20 是后续候选，A18、A19 继续供回归对照。
-
-这次未删除或移动文件。后续若要物理归档，应逐项检查内部引用、外部链接、打包流程和校验清单，再决定是否迁移；从 Git 当前树删除也不一定缩小完整历史仓库。
+[整理前的固定快照](https://github.com/chr5122/GBARunner3-slot2patch-review/tree/9b4c296d9a0f1275efdcabbbbfbf061b281bd042)保留旧目录路径。固件、配置和既有工具下载包未重建。

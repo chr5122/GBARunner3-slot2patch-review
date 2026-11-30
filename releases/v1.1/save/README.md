@@ -1,6 +1,6 @@
 # SAVE A20＋H1＋SR2 单机基线
 
-[下载 SAVE_A20_HBLANK_SR2.nds](SAVE_A20_HBLANK_SR2.nds?raw=true) · [SHA-256](SHA256SUMS.txt) · [音频源码差异](SAVE_A20_HBLANK_SR2.diff) · [SAVE 模式说明](../docs/SAVE.md)
+[下载 SAVE_A20_HBLANK_SR2.nds](SAVE_A20_HBLANK_SR2.nds?raw=true) · [SHA-256](SHA256SUMS.txt) · [音频源码差异](SAVE_A20_HBLANK_SR2.diff) · [SAVE 模式说明](../../../docs/SAVE.md)
 
 在 `SAVE_A2_HBLANK_SR2.nds` 的基础上移植 PATCH A20 对应的音频改进。这个单机版不含 RFU 联机。ARM9 与 ARM9i 和 H1＋SR2 对照逐字节一致，音频差异涉及四个 ARM7 源文件。
 
@@ -14,4 +14,4 @@ SAVE 版从 SD 卡读取完整 ROM。默认使用游戏代码匹配的 Slot-2 �
 
 SHA-256 为 `13c45125b64864e4cfa2b837354db6a51190479054d33d38d304cfd1e85d60f9`。
 
-基础 GBARunner3 来自 Gericom 及原项目贡献者，Slot-2 Save 基线来自卧看微尘（Wokann）。遵循原文件的版权与许可声明，参见 [来源与授权说明](../NOTICE.md)。
+基础 GBARunner3 来自 Gericom 及原项目贡献者，Slot-2 Save 基线来自卧看微尘（Wokann）。遵循原文件的版权与许可声明，参见 [来源与授权说明](../../../NOTICE.md)。

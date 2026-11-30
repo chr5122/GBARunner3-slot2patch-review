@@ -9,18 +9,18 @@
 | 小更新 | 解决的问题 | 详情 |
 | --- | --- | --- |
 | D2 | 移除运行期周期写盘和日志刷新，减少游玩卡顿，并在启动时自动生成 PRE。 | [D2 记录](PATCH.md#d2-pre) |
-| G1／G1S | 让 m4a 音频 DMA 在缓冲末尾回绕，处理切场景爆音。G1S 是 Save 移植。 | [G1 实现](../G1_AUDIO_POP_FIX.md) · [G1S 记录](../g1s_dma_wrap/README.md) |
+| G1／G1S | 让 m4a 音频 DMA 在缓冲末尾回绕，处理切场景爆音。G1S 是 Save 移植。 | [G1 实现](archive/early-review/G1_AUDIO_POP_FIX.md) · [G1S 记录](archive/early-review/g1s_dma_wrap/README.md) |
 | romopt | Patch 直接从卡带读取游戏，启动时可省去占位 `rom.gba`。 | [romopt 记录](PATCH.md#rom-optional) |
 | R1 | SD 读取失败时传播错误，失败的 ROM 数据块不会进入缓存。 | [Patch 记录](PATCH.md) · [上游 PR #8](https://github.com/Wokann/GBARunner3/pull/8) |
-| B3 | 加快符合条件的缓存 Thumb BX 跳转，改善训练师卡翻面等场景。Patch、Save 分别有记录。 | [Patch](../b3_thumb_bx_strict_ram/README.md) · [Save](../g1s_b3_thumb_bx/README.md) |
-| H1 | 维护卡带读块时的 HBlank／窗口 DMA 时序，绿宝石洞穴光圈是观察场景之一。 | [H1 记录](../h1_window_dma/README.md) |
-| SR2 | 修正高位 ROM 的 SWI 半字读取，处理软重启异常。 | [H1＋SR2 整合](../h1_sr2_mainline/README.md) · [上游 PR #10](https://github.com/Wokann/GBARunner3/pull/10) |
-| A16 | 修正波形声道的采样步进，从 17 调整为 16。 | [A17 前置改动](../audio_a17/README.md#这版改进了什么) |
-| A17 | 根据游戏定时器、SOUNDBIAS 与声道路由处理 Direct Sound，对适用的非整比输入做加权平均。 | [A17 实现与试听](../audio_a17/README.md) |
-| A18 | 波形声道按 NR32 音量档位量化。 | [A18–A20 实验归档](../audio_a18_a20/README.md) |
-| A19 | 播放中从一个非零音量档切到另一个档时更新波形。 | [A18–A20 实验归档](../audio_a18_a20/README.md) |
-| A20 | 补上活动声道从静音恢复到不同档位时的波形重建。 | [A18–A20 实验归档](../audio_a18_a20/README.md) · [上游音频 PR #11](https://github.com/Wokann/GBARunner3/pull/11) |
-| Save A20 | 把同一批音频改进移入 Save 单机基线，沿用 H1 与 SR2。 | [1.1 Save 下载与验证](../save_a20/README.md) · [上游 PR #12](https://github.com/Wokann/GBARunner3/pull/12) |
+| B3 | 加快符合条件的缓存 Thumb BX 跳转，改善训练师卡翻面等场景。Patch、Save 分别有记录。 | [Patch](archive/early-review/b3_thumb_bx_strict_ram/README.md) · [Save](archive/early-review/g1s_b3_thumb_bx/README.md) |
+| H1 | 维护卡带读块时的 HBlank／窗口 DMA 时序，绿宝石洞穴光圈是观察场景之一。 | [H1 记录](archive/early-review/h1_window_dma/README.md) |
+| SR2 | 修正高位 ROM 的 SWI 半字读取，处理软重启异常。 | [H1＋SR2 整合](archive/early-review/h1_sr2_mainline/README.md) · [上游 PR #10](https://github.com/Wokann/GBARunner3/pull/10) |
+| A16 | 修正波形声道的采样步进，从 17 调整为 16。 | [A17 前置改动](archive/early-review/audio_a17/README.md#这版改进了什么) |
+| A17 | 根据游戏定时器、SOUNDBIAS 与声道路由处理 Direct Sound，对适用的非整比输入做加权平均。 | [A17 实现与试听](archive/early-review/audio_a17/README.md) |
+| A18 | 波形声道按 NR32 音量档位量化。 | [A18–A20 实验归档](../releases/v1.1/patch/README.md) |
+| A19 | 播放中从一个非零音量档切到另一个档时更新波形。 | [A18–A20 实验归档](../releases/v1.1/patch/README.md) |
+| A20 | 补上活动声道从静音恢复到不同档位时的波形重建。 | [A18–A20 实验归档](../releases/v1.1/patch/README.md) · [上游音频 PR #11](https://github.com/Wokann/GBARunner3/pull/11) |
+| Save A20 | 把同一批音频改进移入 Save 单机基线，沿用 H1 与 SR2。 | [1.1 Save 下载与验证](../releases/v1.1/save/README.md) · [上游 PR #12](https://github.com/Wokann/GBARunner3/pull/12) |
 
 ## 1.2 RFU 本地无线
 
@@ -60,4 +60,4 @@
 
 ## 1.4 Online 测试中
 
-已有 Patch／Save 公网联机原型、Wi-Fi 配置读取及 UDP 中继。跨网络的双机发现、交换和对战仍待实机验收。[测试状态](STATUS.md#14-online-测试中)
+已有 Patch／Save 公网联机原型、Wi-Fi 配置读取及 UDP 中继。跨网络的双机发现、交换和对战仍待实机验收。[原型下载](https://github.com/chr5122/GBARunner3-slot2patch-review/releases/tag/v1.4-online-prototype) · [测试状态](STATUS.md#14-online-测试中)

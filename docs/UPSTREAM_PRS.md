@@ -50,7 +50,7 @@
 
 ## H1 追加记录（2026-11-02）
 
-#9 已通过新分支完整构建、实际 helper C 宿主条件／轮询／复制测试，以及新链接帧首过滤指令检查；远端完整源码树已与本地预期逐项核对。包含 #2 后新增三个文件，其中 dmaStartSound 仅移至 EWRAM 腾出 ITCM。完整 H1 机制和证据见 [h1_window_dma](../h1_window_dma/README.md)。
+#9 已通过新分支完整构建、实际 helper C 宿主条件／轮询／复制测试，以及新链接帧首过滤指令检查；远端完整源码树已与本地预期逐项核对。包含 #2 后新增三个文件，其中 dmaStartSound 仅移至 EWRAM 腾出 ITCM。完整 H1 机制和证据见 [h1_window_dma](archive/early-review/h1_window_dma/README.md)。
 
 已实测组合 H1 SHA256 为 `7e77a51d32f2e7d34ac865b462dec887eb8fb9c582cb2c116c3c28ae26de48f6`；用户反馈“H1验证了 没问题”，未提供测试时长及分项。它保留 B3 原声音修复，不含 A2、SR2。
 
@@ -58,10 +58,10 @@
 
 ### H1 范围澄清
 
-问题位于游戏全程共用的 ROM 缓存加载和 HBlank 服务路径，不局限于洞穴地图；光圈只是异常更显眼的观测场景。其他阶段是否出现可见异常取决于缓存未命中、临界区与逐行任务的重叠。当前量化验证仍限大小光圈，H1 的维护也只接受已审计窗口 DMA0 配置，不能解释为其他效果或全部时序问题均已修复。见 [范围说明](../h1_window_dma/SCOPE.md)。
+问题位于游戏全程共用的 ROM 缓存加载和 HBlank 服务路径，不局限于洞穴地图；光圈只是异常更显眼的观测场景。其他阶段是否出现可见异常取决于缓存未命中、临界区与逐行任务的重叠。当前量化验证仍限大小光圈，H1 的维护也只接受已审计窗口 DMA0 配置，不能解释为其他效果或全部时序问题均已修复。见 [范围说明](archive/early-review/h1_window_dma/SCOPE.md)。
 
 
 ### H1 一致采样后续提交
 
-当前 #9 head 为 `adb4344d8d1535515fca7e2a044d279a8295a3de`，增加 DISPSTAT/VCOUNT 一致读取，防止两个寄存器采样跨行误过滤。该独立分支的新构建 SHA256 为 `a4eb80c810ff7dd0b031ba8b3026f48ce2f687cea54459c7750f98cedcf0786a`，新六指令 guard 通过 10,240 例，仍为 Draft，未添加 SR2。上文 d92e1ea 与 44ab8f… 是初次移植记录，保留历史含义。社区 H1＋SR2 主线是另一份组合产物，见 [整合记录](../h1_sr2_mainline/README.md)。
+当前 #9 head 为 `adb4344d8d1535515fca7e2a044d279a8295a3de`，增加 DISPSTAT/VCOUNT 一致读取，防止两个寄存器采样跨行误过滤。该独立分支的新构建 SHA256 为 `a4eb80c810ff7dd0b031ba8b3026f48ce2f687cea54459c7750f98cedcf0786a`，新六指令 guard 通过 10,240 例，仍为 Draft，未添加 SR2。上文 d92e1ea 与 44ab8f… 是初次移植记录，保留历史含义。社区 H1＋SR2 主线是另一份组合产物，见 [整合记录](archive/early-review/h1_sr2_mainline/README.md)。
 

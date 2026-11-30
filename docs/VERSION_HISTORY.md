@@ -7,10 +7,10 @@
 | 版本 | 含义 | 入口 |
 | --- | --- | --- |
 | **1.0 · 上游基线** | 卧看微尘（Wokann）的 Slot-2 Patch／Save 分支。1.0 是本项目沿革采用的编号。 | [Wokann 源码](https://github.com/Wokann/GBARunner3) |
-| **1.1 · A20 单机版** | 现有单机版本。A20 是音频改进编号，Save 基线同时包含 H1 和 SR2。 | [Patch A20](../audio_a18_a20/README.md) · [Save A20＋H1＋SR2](../save_a20/README.md) |
+| **1.1 · A20 单机版** | 现有单机版本。A20 是音频改进编号，Save 基线同时包含 H1 和 SR2。 | [Patch A20](../releases/v1.1/patch/README.md) · [Save A20＋H1＋SR2](../releases/v1.1/save/README.md) |
 | **1.2 · RFU 无线联机** | 在 1.1 单机改进的基础上加入本地无线，后续修复无线启动、退出和存档读取。 | [1.2 历史更新](V1_2_HISTORY.md) |
 | **1.3 · 本地双模联机** | RFU 无线与虚拟有线，加入联机热键、写卡防爆音和 RTC 自动回退。 | [1.3 下载与说明](../releases/v1.3/README.md) |
-| **1.4 Online · 测试中** | 公网联机已有 Patch／Save 原型及 UDP 中继。 | [测试状态](STATUS.md#14-online-测试中) |
+| **1.4 Online · 测试中** | 公网联机已有 Patch／Save 原型及 UDP 中继。 | [原型下载](https://github.com/chr5122/GBARunner3-slot2patch-review/releases/tag/v1.4-online-prototype) · [测试状态](STATUS.md#14-online-测试中) |
 
 ## 小修复如何累积
 

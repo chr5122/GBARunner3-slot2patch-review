@@ -2,7 +2,7 @@
 
 ## 1.4 Online 测试中
 
-已有 Patch 与 Save 两份公网联机原型，配套 UDP 中继和 Wi-Fi 配置。已核对本地测试包的 SHA-256，Patch、Save 程序及中继脚本与 iCloud 副本一致。跨网络双机发现、完整交换、对战及重连仍待实机验收。
+[1.4 Online 原型已作为公开测试版发布](https://github.com/chr5122/GBARunner3-slot2patch-review/releases/tag/v1.4-online-prototype)，配套 Patch／Save、UDP 中继和配置模板。发布页列有固件校验值、进房与交换的已知问题，以及实机反馈所需信息。各机型和网络组合的完整交换、对战及重连仍需继续验证。
 
 ## 1.2 与 1.3 联机阶段
 
@@ -15,7 +15,7 @@
 
 ## 单机与早期候选
 
-**2026-11-02 社区 PATCH 主线已整合 H1＋SR2**（含跨行状态一致采样加固）。[整合记录](../h1_sr2_mainline/README.md) · [完整源码](https://github.com/chr5122/GBARunner3/tree/65866604e5fd4e90c51eb32e6ea34bb251d075c4)。H1/SR2 分别有用户实机成功反馈；最终组合通过电脑回归，仍待实机复测。A2 未加入，save 线本轮未改。
+**2026-11-02 社区 PATCH 主线已整合 H1＋SR2**（含跨行状态一致采样加固）。[整合记录](archive/early-review/h1_sr2_mainline/README.md) · [完整源码](https://github.com/chr5122/GBARunner3/tree/65866604e5fd4e90c51eb32e6ea34bb251d075c4)。H1/SR2 分别有用户实机成功反馈；最终组合通过电脑回归，仍待实机复测。A2 未加入，save 线本轮未改。
 
 [返回首页](../README.md) · [patch](PATCH.md) · [save](SAVE.md) · [版本指纹](VERSIONS.md)
 
@@ -53,7 +53,7 @@ B3 的其他游戏、完整动态 JIT、高频回退路径净开销和真实硬�
 
 ## 历史证据
 
-[D2/G1 实机历史](../FIELD_TESTS.md) 按当时记录保留。PR 中的构建 JSON、REPORT 和独立复核可能写着“尚未实机”，那是对应阶段的状态；后续反馈在本页追加，不把新结果反填到旧构建数据里。
+[D2/G1 实机历史](archive/early-review/FIELD_TESTS.md) 按当时记录保留。PR 中的构建 JSON、REPORT 和独立复核可能写着“尚未实机”，那是对应阶段的状态；后续反馈在本页追加，不把新结果反填到旧构建数据里。
 
 
 ## 2026-11-02 H1＋SR2 整合回归
