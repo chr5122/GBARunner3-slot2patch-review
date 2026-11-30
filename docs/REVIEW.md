@@ -1,6 +1,6 @@
 # 作者审阅入口
 
-[返回首页](../README.md) · [版本指纹](VERSIONS.md) · [验证状态](STATUS.md) · [历史版本](VERSION_HISTORY.md)
+[返回首页](../README.md) · [版本指纹](archive/VERSIONS.md) · [验证状态](archive/STATUS.md) · [历史版本](archive/VERSION_HISTORY.md)
 
 ## 按功能审阅
 

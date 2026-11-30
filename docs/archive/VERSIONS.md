@@ -3,24 +3,24 @@
 | 版本 | 位置 | 指纹 |
 | --- | --- | --- |
 | 1.0 · Wokann 基线 | [上游源码](https://github.com/Wokann/GBARunner3) | [固定上游提交](#固定上游与-patch-基准) |
-| 1.1 · A20 单机版 | [Patch A20](../releases/v1.1/patch/README.md) · [Save A20＋H1＋SR2](../releases/v1.1/save/README.md) | [Patch 校验值](../releases/v1.1/patch/SHA256SUMS.txt) · [Save 校验值](../releases/v1.1/save/SHA256SUMS.txt) |
+| 1.1 · A20 单机版 | [Patch A20](../../releases/v1.1/patch/README.md) · [Save A20＋H1＋SR2](../../releases/v1.1/save/README.md) | [Patch 校验值](../../releases/v1.1/patch/SHA256SUMS.txt) · [Save 校验值](../../releases/v1.1/save/SHA256SUMS.txt) |
 | v1.2 · 2026-11-21 | [历史测试包记录](V1_2_HISTORY.md) | [Patch／Save 二进制指纹](V1_2_HISTORY.md#11-月-21-日产物) |
-| v1.3 · 2026-11-26 | [社区整合下载](../releases/v1.3/README.md) | [Patch、Save、配置及源码 SHA-256](../releases/v1.3/SHA256SUMS.txt) |
+| v1.3 · 2026-11-26 | [社区整合下载](../../releases/v1.3/README.md) | [Patch、Save、配置及源码 SHA-256](../../releases/v1.3/SHA256SUMS.txt) |
 | 1.4 Online · 测试中 | [原型下载](https://github.com/chr5122/GBARunner3-slot2patch-review/releases/tag/v1.4-online-prototype) · [测试状态](STATUS.md#14-online-测试中) | 以测试包清单为准 |
 
 [查看从单机修复到 v1.3 的版本关系](VERSION_HISTORY.md)
 
 ## 1.1 单机版与早期构建指纹
 
-**2026-11-21 更新。** [SAVE A20＋H1＋SR2 单机基线](../releases/v1.1/save/README.md)已提供下载。它在 SAVE A2＋H1＋SR2 上补齐 PATCH A20 对应音频改进，文件 `SAVE_A20_HBLANK_SR2.nds` 为 217088 字节，SHA-256 为 `13c45125b64864e4cfa2b837354db6a51190479054d33d38d304cfd1e85d60f9`。
+**2026-11-21 更新。** [SAVE A20＋H1＋SR2 单机基线](../../releases/v1.1/save/README.md)已提供下载。它在 SAVE A2＋H1＋SR2 上补齐 PATCH A20 对应音频改进，文件 `SAVE_A20_HBLANK_SR2.nds` 为 217088 字节，SHA-256 为 `13c45125b64864e4cfa2b837354db6a51190479054d33d38d304cfd1e85d60f9`。
 
-**2026-11-04 更新：[A17 PATCH 音频测试版](archive/early-review/audio_a17/README.md)已提供 NDS、运行包和对应源码快照。它有用户实机试听反馈，尚未完成多游戏验收；未替换社区代码主线，SAVE 未改，也未创建正式 Release。下文保留较早候选的历史准备状态。**
+**2026-11-04 更新：[A17 PATCH 音频测试版](early-review/audio_a17/README.md)已提供 NDS、运行包和对应源码快照。它有用户实机试听反馈，尚未完成多游戏验收；未替换社区代码主线，SAVE 未改，也未创建正式 Release。下文保留较早候选的历史准备状态。**
 
-**2026-11-02 社区 PATCH 主线已整合 H1＋SR2**（含跨行状态一致采样加固）。[整合记录](archive/early-review/h1_sr2_mainline/README.md) · [完整源码](https://github.com/chr5122/GBARunner3/tree/65866604e5fd4e90c51eb32e6ea34bb251d075c4)。H1/SR2 分别有用户实机成功反馈；最终组合通过电脑回归，仍待实机复测。A2 未加入，save 线本轮未改。
+**2026-11-02 社区 PATCH 主线已整合 H1＋SR2**（含跨行状态一致采样加固）。[整合记录](early-review/h1_sr2_mainline/README.md) · [完整源码](https://github.com/chr5122/GBARunner3/tree/65866604e5fd4e90c51eb32e6ea34bb251d075c4)。H1/SR2 分别有用户实机成功反馈；最终组合通过电脑回归，仍待实机复测。A2 未加入，save 线本轮未改。
 
-[返回首页](../README.md) · [patch](PATCH.md) · [save](SAVE.md) · [状态](STATUS.md)
+[返回首页](../../README.md) · [patch](../PATCH.md) · [save](../SAVE.md) · [状态](STATUS.md)
 
-这里的版本名用于区分社区产物。下表是早期构建的指纹记录，下载入口见 [首页](../README.md)。
+这里的版本名用于区分社区产物。下表是早期构建的指纹记录，下载入口见 [首页](../../README.md)。
 
 | 模式 | 产物 | 父本/关系 | 字节数 | SHA256 |
 |---|---|---|---:|---|
@@ -52,7 +52,7 @@ B1/B2 是 B3 之前的研究候选，不作为当前对照候选列出。B2 → 
 
 NDS 哈希标识具体二进制，不表示本仓库已经提供该二进制或完成跨设备认证。构建 JSON 的 `hardware_tested:false` 是写出时的状态，后续用户反馈记录在 [STATUS.md](STATUS.md)，不重写冻结证据。
 
-[归档的 `SHA256.json`](archive/early-review/SHA256.json) 保留 D2/G1 历史指纹；整理后的导航文档使用 [DOCS_SHA256.json](DOCS_SHA256.json)。主分支和不同 PR 的文件清单各有适用范围。
+[归档的 `SHA256.json`](early-review/SHA256.json) 保留 D2/G1 历史指纹；整理后的导航文档使用 [DOCS_SHA256.json](../DOCS_SHA256.json)。主分支和不同 PR 的文件清单各有适用范围。
 
 
 ## H1／SR2 主线新增指纹
@@ -70,6 +70,6 @@ NDS 哈希标识具体二进制，不表示本仓库已经提供该二进制或�
 
 | 产物 | 关系 | 字节数 | SHA256 |
 |---|---|---:|---|
-| [GBARunner3_PATCH_A17.nds](archive/early-review/audio_a17/GBARunner3_PATCH_A17.nds?raw=true) | H1/SR2/A2 测试线＋A16 波形步进＋自适应 PCM v4 | 233472 | `6f00e104b1b52a56aa69b2af3d57d0283a692fdd9ef9002e41d3c3fe8249fffe` |
+| [GBARunner3_PATCH_A17.nds](early-review/audio_a17/GBARunner3_PATCH_A17.nds?raw=true) | H1/SR2/A2 测试线＋A16 波形步进＋自适应 PCM v4 | 233472 | `6f00e104b1b52a56aa69b2af3d57d0283a692fdd9ef9002e41d3c3fe8249fffe` |
 
-同此前 iCloud A17，原文件未重新编译。用户试听反馈与电脑证据的边界见 [A17 说明](archive/early-review/audio_a17/README.md)。未包含后续 M1/M2/M3 量化候选。
+同此前 iCloud A17，原文件未重新编译。用户试听反馈与电脑证据的边界见 [A17 说明](early-review/audio_a17/README.md)。未包含后续 M1/M2/M3 量化候选。

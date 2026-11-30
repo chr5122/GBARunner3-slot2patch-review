@@ -2,7 +2,7 @@
 
 整理：碧蓝（代 CHONG 512 整理）。基础 GBARunner3 来自 Gericom 和原项目贡献者；相关 `slot2save` 分支来自 Wokann（卧看微尘）。本目录为在这些工作之上的社区实验材料，供作者审阅。
 
-[save 项目入口](https://github.com/chr5122/GBARunner3-slot2patch-review/blob/main/docs/SAVE.md) · [统一验证状态](https://github.com/chr5122/GBARunner3-slot2patch-review/blob/main/docs/STATUS.md) · [版本与 SHA256](https://github.com/chr5122/GBARunner3-slot2patch-review/blob/main/docs/VERSIONS.md)
+[save 项目入口](https://github.com/chr5122/GBARunner3-slot2patch-review/blob/main/docs/SAVE.md) · [统一验证状态](https://github.com/chr5122/GBARunner3-slot2patch-review/blob/main/docs/archive/STATUS.md) · [版本与 SHA256](https://github.com/chr5122/GBARunner3-slot2patch-review/blob/main/docs/archive/VERSIONS.md)
 
 ## 实机测试（2026-10-30）
 

@@ -2,7 +2,7 @@
 
 基于 Gericom 与原项目贡献者的 GBARunner3，以及 Wokann（卧看微尘）的 `slot2patch` 分支。这里整理 CHONG 512 的社区实验材料，供作者审阅，不表示上游已经采纳。
 
-[patch 项目入口](https://github.com/chr5122/GBARunner3-slot2patch-review/blob/main/docs/PATCH.md) · [统一验证状态](https://github.com/chr5122/GBARunner3-slot2patch-review/blob/main/docs/STATUS.md) · [版本与 SHA256](https://github.com/chr5122/GBARunner3-slot2patch-review/blob/main/docs/VERSIONS.md)
+[patch 项目入口](https://github.com/chr5122/GBARunner3-slot2patch-review/blob/main/docs/PATCH.md) · [统一验证状态](https://github.com/chr5122/GBARunner3-slot2patch-review/blob/main/docs/archive/STATUS.md) · [版本与 SHA256](https://github.com/chr5122/GBARunner3-slot2patch-review/blob/main/docs/archive/VERSIONS.md)
 
 ## 实机测试（2026-10-30）
 

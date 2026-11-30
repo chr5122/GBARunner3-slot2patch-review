@@ -1,6 +1,6 @@
 # GBARunner3 v1.3 本地联机版
 
-**2026 年 11 月 26 日的本地双模整合版。** 延续 1.1 的 A20 单机改进与 1.2 的 RFU 本地无线，再加入虚拟有线，汇总 v1.3.1 到 v1.3.3 的 RTC 和游戏适配。[版本沿革](../../docs/VERSION_HISTORY.md)
+**2026 年 11 月 26 日的本地双模整合版。** 延续 1.1 的 A20 单机改进与 1.2 的 RFU 本地无线，再加入虚拟有线，汇总 v1.3.1 到 v1.3.3 的 RTC 和游戏适配。[版本沿革](../../docs/archive/VERSION_HISTORY.md)
 
 | 下载 | 用途 |
 | --- | --- |
@@ -9,7 +9,7 @@
 | [配置 ZIP](GBARunner3-v1.3-configs.zip?raw=true) | 解压后将 `_gba/configs/` 合并到 SD 卡。 |
 | [Patch／Save 源码](GBARunner3-v1.3-source.tar.gz?raw=true) | 双版本源码快照及版权、许可文件。 |
 
-[SHA-256 校验值](SHA256SUMS.txt) · [完整更新日志](CHANGELOG.md) · [v1.2 历史更新](../../docs/V1_2_HISTORY.md)
+[SHA-256 校验值](SHA256SUMS.txt) · [完整更新日志](CHANGELOG.md) · [v1.2 历史更新](../../docs/archive/V1_2_HISTORY.md)
 
 ## 联机模式与验证范围
 

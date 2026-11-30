@@ -1,6 +1,6 @@
 # 小更新索引
 
-[仓库首页](../README.md) · [版本沿革](VERSION_HISTORY.md) · [上游 PR](UPSTREAM_PRS.md) · [版本与校验值](VERSIONS.md)
+[仓库首页](../README.md) · [版本沿革](archive/VERSION_HISTORY.md) · [上游 PR](UPSTREAM_PRS.md) · [版本与校验值](archive/VERSIONS.md)
 
 1.0 是本项目给卧看微尘 Patch／Save 上游基线采用的编号。下表从社区改动开始，保留开发时的小更新代号，方便按遇到的问题找原记录。各项的实机、模拟器或源码验证范围以链接中的记录为准。
 
@@ -36,7 +36,7 @@
 | SaveIO Guard | 校验 SD 存档的定位和读取长度，处理短读和读错。 |
 | 存档自动选择 | 联机配置沿用匹配卡带优先、否则走 SD 的存档选择。 |
 
-详见 [1.2 更新、验收与原构建哈希](V1_2_HISTORY.md) 和 [11 月 20–21 日联机开发记录](../releases/v1.3/CHANGELOG.md)。
+详见 [1.2 更新、验收与原构建哈希](archive/V1_2_HISTORY.md) 和 [11 月 20–21 日联机开发记录](../releases/v1.3/CHANGELOG.md)。
 
 ## 1.3 本地双模
 
@@ -60,4 +60,4 @@
 
 ## 1.4 Online 测试中
 
-已有 Patch／Save 公网联机原型、Wi-Fi 配置读取及 UDP 中继。跨网络的双机发现、交换和对战仍待实机验收。[原型下载](https://github.com/chr5122/GBARunner3-slot2patch-review/releases/tag/v1.4-online-prototype) · [测试状态](STATUS.md#14-online-测试中)
+已有 Patch／Save 公网联机原型、Wi-Fi 配置读取及 UDP 中继。跨网络的双机发现、交换和对战仍待实机验收。[原型下载](https://github.com/chr5122/GBARunner3-slot2patch-review/releases/tag/v1.4-online-prototype) · [测试状态](archive/STATUS.md#14-online-测试中)

@@ -1,6 +1,6 @@
 # save 项目：slot2save
 
-[返回首页](../README.md) · [patch 项目](PATCH.md) · [验证状态](STATUS.md) · [版本哈希](VERSIONS.md)
+[返回首页](../README.md) · [patch 项目](PATCH.md) · [验证状态](archive/STATUS.md) · [版本哈希](archive/VERSIONS.md)
 
 ## 运行方式与父本
 
@@ -36,7 +36,7 @@ SAVE 从 SD 卡读取完整游戏 ROM。当前单机基线默认使用游戏代�
 | G1S 控制包 | 63 帧 | 41 帧 |
 | G1S+B3 | 41 帧 | 41 帧 |
 
-模型中 SD 写入和存档变更为零；因此这里没有保存功能验收。第二/三次翻卡、完整动态 JIT、RTC、声音和其他游戏的范围，以各自产物记录为准。最新用户实机状态见 [统一状态页](STATUS.md)。2026-11-01 用户实机确认正常（火红、绿宝石）。证据等级是用户反馈。上述分项，以及其他烧录卡、实机 FPS、故障注入，仍未覆盖。
+模型中 SD 写入和存档变更为零；因此这里没有保存功能验收。第二/三次翻卡、完整动态 JIT、RTC、声音和其他游戏的范围，以各自产物记录为准。最新用户实机状态见 [统一状态页](archive/STATUS.md)。2026-11-01 用户实机确认正常（火红、绿宝石）。证据等级是用户反馈。上述分项，以及其他烧录卡、实机 FPS、故障注入，仍未覆盖。
 
 - [PR #3](https://github.com/chr5122/GBARunner3-slot2patch-review/pull/3)
 - [G1S+B3 中文 README](archive/early-review/g1s_b3_thumb_bx/README.md)
@@ -45,6 +45,6 @@ SAVE 从 SD 卡读取完整游戏 ROM。当前单机基线默认使用游戏代�
 
 ## 审阅材料与运行包
 
-PR #2、#3 已合入本仓库 main，原提交及讨论仍可查看。当前单机基线在本页上方下载，历史构建可通过 [版本表](VERSIONS.md) 的完整 SHA256 区分。
+PR #2、#3 已合入本仓库 main，原提交及讨论仍可查看。当前单机基线在本页上方下载，历史构建可通过 [版本表](archive/VERSIONS.md) 的完整 SHA256 区分。
 
 G1S 的实机成功不自动证明 G1S+B3 已实机成功；同样，patch B3 的翻卡数值不能写成 save 的实测值。2026-11-01 的确认按两份产物分别记下，模型帧数仍然不是实机 FPS。

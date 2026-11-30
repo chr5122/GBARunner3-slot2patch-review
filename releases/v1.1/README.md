@@ -7,4 +7,4 @@
 
 Patch 目录保留 A18、A19 对照，以及 A20 的补丁生成脚本和验证报告。这两份 A20 固件在本次整理中按原样移动。
 
-[返回首页](../../README.md) · [版本沿革](../../docs/VERSION_HISTORY.md)
+[返回首页](../../README.md) · [版本沿革](../../docs/archive/VERSION_HISTORY.md)

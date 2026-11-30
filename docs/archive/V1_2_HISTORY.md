@@ -1,6 +1,6 @@
 # v1.2 本地无线联机阶段
 
-v1.2 在 1.1 A20 单机版的基础上加入 RFU 本地无线。之后的 1.3 保留 RFU 并加入虚拟有线，成为本地双模版。这一阶段已有本地测试包 `rfu-saveio-guard-20261121`，本页补录其更新和产物指纹。GitHub 的公开下载入口是 11 月 26 日的 v1.3 整合版。[版本沿革](VERSION_HISTORY.md) · [小更新索引](CHANGE_INDEX.md) · [v1.3 下载](../releases/v1.3/README.md)
+v1.2 在 1.1 A20 单机版的基础上加入 RFU 本地无线。之后的 1.3 保留 RFU 并加入虚拟有线，成为本地双模版。这一阶段已有本地测试包 `rfu-saveio-guard-20261121`，本页补录其更新和产物指纹。GitHub 的公开下载入口是 11 月 26 日的 v1.3 整合版。[版本沿革](VERSION_HISTORY.md) · [小更新索引](../CHANGE_INDEX.md) · [v1.3 下载](../../releases/v1.3/README.md)
 
 | 更新 | 解决的问题 |
 | --- | --- |
@@ -13,7 +13,7 @@ v1.2 在 1.1 A20 单机版的基础上加入 RFU 本地无线。之后的 1.3 �
 | SaveIO Guard | 检查 SD 存档的定位和读取长度。校验遇到失败时报告区块地址，普通读失败时填入擦除态 `0xFF`，交由游戏存档校验。 |
 | 存档与无线配置 | 六份游戏配置采用自动选择卡带或 SD 存档的设置。联机仍按游戏配置启用，v1.3 才改用游戏内热键。 |
 
-11 月 21 日交付记录显示，SaveIO Guard 做了定位失败、读错、短读和 EOF 等故障注入。melonDS 双机回放 2,350 帧，火红 Patch 与叶绿 Save 均读档到达无线柜台，输入存档哈希一致。该交付记录将完整实机交换、写档及冷启动重读列为待复测。早期 RFU 联机实机反馈与该构建的验收分别记录。[联机开发记录](../releases/v1.3/CHANGELOG.md)
+11 月 21 日交付记录显示，SaveIO Guard 做了定位失败、读错、短读和 EOF 等故障注入。melonDS 双机回放 2,350 帧，火红 Patch 与叶绿 Save 均读档到达无线柜台，输入存档哈希一致。该交付记录将完整实机交换、写档及冷启动重读列为待复测。早期 RFU 联机实机反馈与该构建的验收分别记录。[联机开发记录](../../releases/v1.3/CHANGELOG.md)
 
 ## 11 月 21 日产物
 
@@ -22,4 +22,4 @@ v1.2 在 1.1 A20 单机版的基础上加入 RFU 本地无线。之后的 1.3 �
 | `GBARunner3_A20_wave_resume_RFU_SAVEIO_GUARD.nds`（Patch） | `6217e1227f9d6dc1a8582fb007d1919fac9840845289e1634ca464b4d442d8b8` |
 | `SAVE_A20_HBLANK_SR2_RFU_SAVEIO_GUARD.nds`（Save） | `0df2b5cab8dafa83ed099bd08517ab4ade680548cfc5127c97f5dde20f80440d` |
 
-11 月 21 日已另行上传的 Save A20＋H1＋SR2 归入 1.1 单机版，使用独立文件和校验值。[单机基线详情](../releases/v1.1/save/README.md)
+11 月 21 日已另行上传的 Save A20＋H1＋SR2 归入 1.1 单机版，使用独立文件和校验值。[单机基线详情](../../releases/v1.1/save/README.md)

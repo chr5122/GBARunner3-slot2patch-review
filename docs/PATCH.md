@@ -2,7 +2,7 @@
 
 **2026-11-02 社区 PATCH 主线已整合 H1＋SR2**（含跨行状态一致采样加固）。[整合记录](archive/early-review/h1_sr2_mainline/README.md) · [完整源码](https://github.com/chr5122/GBARunner3/tree/65866604e5fd4e90c51eb32e6ea34bb251d075c4)。H1/SR2 分别有用户实机成功反馈；最终组合通过电脑回归，仍待实机复测。A2 未加入，save 线本轮未改。
 
-[返回首页](../README.md) · [save 项目](SAVE.md) · [验证状态](STATUS.md) · [版本哈希](VERSIONS.md)
+[返回首页](../README.md) · [save 项目](SAVE.md) · [验证状态](archive/STATUS.md) · [版本哈希](archive/VERSIONS.md)
 
 ## 运行方式
 
@@ -58,7 +58,7 @@
 
 **与后续版本的关系：** R1 基线记录中的前一个二进制 `R0_UPLOADED_ROMOPT.nds` 与本试验 NDS 哈希相同，R1 在它之上加读取失败保护，并列明保留“optional placeholder ROM”。B3 相对 R1，B3 发布包也写明“保留无占位 ROM 启动”（见[发布准备](RELEASE_PREPARATION.md)）。
 
-**实机：** 2026-11-01 用户实机确认正常（火红、绿宝石）。证据等级是用户反馈，不写成全面兼容；其他烧录卡/游戏、实机 FPS、故障注入，以及不匹配卡带、各烧录卡菜单不传路径、228 B 未拷贝的影响，仍未覆盖。文件名 `R0_UPLOADED_ROMOPT` 表示它曾由用户回传作为 R1 的输入，不能单凭文件名当作实机验收。见[状态页](STATUS.md)。试验目录里「尚未在真机上测试」仍是写出当时的句子，文末追加这次确认。
+**实机：** 2026-11-01 用户实机确认正常（火红、绿宝石）。证据等级是用户反馈，不写成全面兼容；其他烧录卡/游戏、实机 FPS、故障注入，以及不匹配卡带、各烧录卡菜单不传路径、228 B 未拷贝的影响，仍未覆盖。文件名 `R0_UPLOADED_ROMOPT` 表示它曾由用户回传作为 R1 的输入，不能单凭文件名当作实机验收。见[状态页](archive/STATUS.md)。试验目录里「尚未在真机上测试」仍是写出当时的句子，文末追加这次确认。
 
 材料（从未合并分支 `cursor/rom-gba-optional-96bc` 提交 `966066a` 合入）：
 - [试验说明](archive/early-review/rom_gba_optional/README.md)
@@ -92,7 +92,7 @@ R1 NDS：`46eda7a79321bb24213b8d39f4e77079e84bb0cc3436cc5964749aaeb134d808`，22
 | R1 | 60 | 81 | 127 |
 | B3 | 38 | 37 | 37 |
 
-单位为模型帧数。首次映射重建由 24219 次降至 1376 次。指令测试、画面对照和独立复核已记录；最新用户实机反馈单列在 [状态页](STATUS.md)。
+单位为模型帧数。首次映射重建由 24219 次降至 1376 次。指令测试、画面对照和独立复核已记录；最新用户实机反馈单列在 [状态页](archive/STATUS.md)。
 
 审阅材料（PR #3 已合入本仓库 main）：
 - [PR 主页面](https://github.com/chr5122/GBARunner3-slot2patch-review/pull/3)
@@ -101,5 +101,5 @@ R1 NDS：`46eda7a79321bb24213b8d39f4e77079e84bb0cc3436cc5964749aaeb134d808`，22
 - [R1 → B3 源码差异](archive/early-review/b3_thumb_bx_strict_ram/SOURCE.patch)
 - [B2 → B3 范围收紧差异](archive/early-review/b3_thumb_bx_strict_ram/B2_TO_B3.patch)
 
-当前目录提供已合入材料；固定历史提交见[版本沿革](VERSION_HISTORY.md)，PR 页面保留原讨论。构建时写出的“未实机”是历史状态，后续反馈见统一状态页，不回写冻结的构建 JSON。
+当前目录提供已合入材料；固定历史提交见[版本沿革](archive/VERSION_HISTORY.md)，PR 页面保留原讨论。构建时写出的“未实机”是历史状态，后续反馈见统一状态页，不回写冻结的构建 JSON。
 
