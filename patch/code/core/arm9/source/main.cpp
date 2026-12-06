@@ -1,0 +1,717 @@
+#pragma GCC optimize("Os")
+#include "common.h"
+#include "PerfScreen.h"
+#include "X1Readonly.h"
+#include <libtwl/mem/memVram.h>
+#include <libtwl/mem/memNtrWram.h>
+#include <libtwl/mem/memExtern.h>
+#include <libtwl/sys/sysPower.h>
+#include <libtwl/gfx/gfx3d.h>
+#include <libtwl/gfx/gfxPalette.h>
+#include <libtwl/gfx/gfx.h>
+#include <libtwl/gfx/gfxBackground.h>
+#include <libtwl/gfx/gfxOam.h>
+#include <libtwl/gfx/gfxStatus.h>
+#include <libtwl/rtos/rtosIrq.h>
+#include <array>
+#include <string.h>
+#include "cp15.h"
+#include "Fat/ff.h"
+#include "VirtualMachine/VirtualMachine.h"
+#include "Emulator/IoRegisters.h"
+#include "Core/Environment.h"
+#include "Peripherals/DmaTransfer.h"
+#include "Peripherals/Rfu.h"
+
+// Diagnostics written by rfu_install / the install gate; read back by the
+// desktop harness through the peek config line.
+extern "C" u32 gRfuDiagCalled, gRfuDiagGameCode, gRfuDiagRevision;
+#include "Logger/NitroEmulatorOutputStream.h"
+#include "Logger/PlainLogger.h"
+#include "Logger/FileLogger.h"
+#include "Logger/NullLogger.h"
+#include "Save/SaveTagScanner.h"
+#include "Save/Save.h"
+#include "Save/SaveSlot2.h"
+#include "SdCache/SdCache.h"
+#include "JitPatcher/JitCommon.h"
+#include "JitPatcher/JitArm.h"
+#include "MemCopy.h"
+#include "Slot2.h"
+#include "Peripherals/Sound/GbaSound9.h"
+#include "Patches/HarvestMoonPatches.h"
+#include "Patches/BadMixerPatch.h"
+#include "Application/Settings/AppSettingsService.h"
+#include "GbaHeader.h"
+#include "MemoryEmulator/MemoryLoadStore.h"
+#include "GbaColorCorrection/ColorLut.h"
+#include "MemoryProtectionConfiguration.h"
+#include "MemoryProtectionUnit.h"
+#include "MemoryEmulator/RomDefs.h"
+#include "Application/GbaDisplayConfigurationService.h"
+#include "Application/GbaBorderService.h"
+#include "Application/SplashScreen.h"
+#include "Patches/PatchSwi.h"
+#include "Patches/ExternalPatch.h"
+#include "Patches/SelfModifyingPatches.h"
+#include "Emulator/BootAnimationSkip.h"
+#include "MemoryEmulator/Arm/ArmDispatchTable.h"
+#include "VirtualMachine/VMUndefinedArmTable.h"
+#include "MemoryEmulator/HiCodeCacheMapping.h"
+#include "VirtualMachine/VMNestedIrq.h"
+#include "arm9Clock.h"
+
+#define DEFAULT_ROM_FILE_PATH           "/rom.gba"
+#define BIOS_FILE_PATH                  "/_gba/bios.bin"
+#define SETTINGS_FILE_PATH              "/_gba/gbarunner3.json"
+#define GAME_SETTINGS_FILE_PATH_FORMAT  "/_gba/configs/%c%c%c%c%02X.json"
+#define GAME_PATCH_FILE_PATH_FORMAT     "/_gba/titles/%c%c%c%c%02X.patch"
+
+[[gnu::section(".ewram.bss")]]
+FATFS gFatFs;
+[[gnu::section(".ewram.bss")]]
+FIL gFile;
+[[gnu::section(".ewram.bss")]]
+GbaHeader gRomHeader;
+[[gnu::section(".ewram.bss")]]
+FIL gExternalPatchFile;
+
+[[gnu::section(".vramhi.bss")]]
+u32 gGbaBios[16 * 1024 / 4] alignas(256);
+
+/// @brief Opcodes returned by bios reads.
+u32 memu_biosOpcodes[4]
+{
+    0xE25EF004, // MEMU_BIOS_OPCODE_ID_IRQ_ENTRY
+    0xE129F000, // MEMU_BIOS_OPCODE_ID_RESET
+    0xE55EC002, // MEMU_BIOS_OPCODE_ID_IRQ_EXIT
+    0xE3A02004  // MEMU_BIOS_OPCODE_ID_SWI_EXIT
+};
+
+static NullLogger sNullLogger;
+// sLogFile / sFileLogger removed (X1 uses NullLogger)
+ILogger* gLogger;
+static SplashScreen* sSplashScreen;
+
+static void setupLogger() { gLogger = &sNullLogger; }
+
+static bool mountDldi()
+{
+    FRESULT res = f_mount(&gFatFs, "fat:", 1);
+    if (res != FR_OK)
+    {
+        (void)0;
+        return false;
+    }
+    f_chdrive("fat:");
+    return true;
+}
+
+static bool mountDsiSd()
+{
+    FRESULT res = f_mount(&gFatFs, "sd:", 1);
+    if (res != FR_OK)
+    {
+        (void)0;
+        return false;
+    }
+    f_chdrive("sd:");
+    return true;
+}
+
+// mountAgbSemihosting unused in patch build
+
+static void loadGbaBios()
+{
+    memset(&gFile, 0, sizeof(gFile));
+    f_open(&gFile, BIOS_FILE_PATH, FA_OPEN_EXISTING | FA_READ);
+    UINT br;
+    f_read(&gFile, gGbaBios, 16 * 1024, &br);
+    f_close(&gFile);
+}
+
+static constexpr auto sBiosRelocations = std::to_array<u16>
+({
+    0x027C, 0x0AB8, 0x0ABC, 0x0AC4, 0x0ACC, 0x0ADC,
+    0x0AE0, 0x0AE4, 0x0AEC, 0x0AF0, 0x0B0C, 0x0B2C,
+    0x1430, 0x16F8, 0x16FC, 0x1700, 0x1788, 0x1924,
+    0x1D64, 0x1D6C, 0x1D80, 0x1D84, 0x1D90, 0x1D9C,
+    0x23A4, 0x2624, 0x26C0, 0x2C14, 0x30AC, 0x37D4,
+    0x37D8, 0x37E0, 0x37E4, 0x381C, 0x3820, 0x3824,
+    0x3828, 0x38A0, 0x38A4, 0x38A8, 0x38AC, 0x38B0,
+    0x390C, 0x3910, 0x3914, 0x3918, 0x391C, 0x3920,
+    0x3924, 0x3984, 0x3988, 0x398C, 0x3990, 0x3994,
+    0x3998, 0x399C, 0x39C4, 0x39C8, 0x39CC
+});
+
+static void relocateGbaBios()
+{
+    const u32 base = (u32)gGbaBios;
+    //swi table
+    for (int i = 0; i < 43; i++)
+        gGbaBios[(0x01C8 >> 2) + i] += base;
+    *(vu16*)(((u8*)gGbaBios) + 0x868) = 0; // prevent address check fail
+    for (int i = 0; i < 38; i++)
+        gGbaBios[(0x3738 >> 2) + i] += base;
+    for (u16 address : sBiosRelocations)
+        gGbaBios[address >> 2] += base;
+}
+
+static void applyBiosVmPatches()
+{
+    gGbaBios[0x0024 >> 2] = 0xE1E0009C; // mrs r12, spsr
+    gGbaBios[0x0028 >> 2] = 0xE1A0009E; // mrs lr, cpsr
+    gGbaBios[0x005C >> 2] = 0xE1C9009C; // msr spsr_cf, r12
+    gGbaBios[0x0064 >> 2] = 0xEE64008E; // subs pc, lr, #4
+    gGbaBios[0x007C >> 2] = 0x01A0009C; // mrseq r12, cpsr
+    gGbaBios[0x0084 >> 2] = 0x0189009C; // msreq cpsr_cf, r12
+    gGbaBios[0x0090 >> 2] = 0xE1890090; // msr cpsr_cf, r0
+    gGbaBios[0x00D4 >> 2] = 0xE1890090; // msr cpsr_cf, r0
+    gGbaBios[0x00E4 >> 2] = 0xE1890090; // msr cpsr_cf, r0
+    gGbaBios[0x00F0 >> 2] = 0xE1C9009E; // msr spsr_cf, lr
+    gGbaBios[0x00F8 >> 2] = 0xE1890090; // msr cpsr_cf, r0
+    gGbaBios[0x0104 >> 2] = 0xE1C9009E; // msr spsr_cf, lr
+    gGbaBios[0x010C >> 2] = 0xE1890090; // msr cpsr_cf, r0
+    gGbaBios[0x013C >> 2] = 0xEE64008E; // subs pc, lr, #4
+    gGbaBios[0x0150 >> 2] = 0xE1E0009B; // mrs r11, spsr
+    gGbaBios[0x0160 >> 2] = 0xE189009B; // msr cpsr_cf, r11
+    gGbaBios[0x0178 >> 2] = 0xE189009C; // msr cpsr_cf, r12
+    gGbaBios[0x0180 >> 2] = 0xE1C9009B; // msr spsr_cf, r11
+    gGbaBios[0x0188 >> 2] = 0xEE64000E; // movs pc, lr
+    gGbaBios[0x0388 >> 2] = 0xE189009C; // msr cpsr_cf, r12
+}
+
+static void applyBiosJitPatches()
+{
+    gGbaBios[0x00DC >> 2] = 0xE1B0009E; // bx lr (jump to rom)
+    gGbaBios[0x0134 >> 2] = 0xEE800090; // ldr pc, [r0, #-4] (jump to irq handler)
+}
+
+// loadGbaRom unused in slot2-patch build
+
+static void loadGbaCart(const char* romPath)
+{
+    // The clicked ROM file is only a launcher placeholder: open it so the FAT
+    // volume context (gFile.obj.fs) is valid, but all ROM reads come from the
+    // slot2 cart.
+    UINT br;
+    memset(&gFile, 0, sizeof(gFile));
+    bool sdRomOpen = f_open(&gFile, romPath, FA_OPEN_EXISTING | FA_READ) == FR_OK;
+    if (!sdRomOpen) {
+        memset(&gFile, 0, sizeof(gFile));
+        gFile.obj.fs = &gFatFs;
+    }
+    sdc_init();
+
+    // SLOT2 should be accessible now, so copy the first 2MB to Main Memory.
+    mem_copy32((void*)0x08000000u, (void*)ROM_LINEAR_DS_ADDRESS, ROM_LINEAR_SIZE);
+    // cartcopy debug log trimmed for online build headroom
+
+    // The cart ROM is a mask ROM and cannot be patched in place: external
+    // patches are baked into the .pre sidecar (original blocks read from the
+    // cart), and the linear region is patched in memory here.
+    gExternalPatch.SetRomSize(gSlot2RomSize);
+    if (!gExternalPatch.TryLoad(gRomHeader)) x1Stop(X1_BAD_PATCH);
+    {
+        (void)0;
+        if (!gExternalPatch.ApplyLinearPatches())
+        {
+            (void)0;
+            // Fail closed: never run a game with partially applied patches.
+            x1Stop(X1_APPLY_FAILED);
+        }
+    }
+    (void)0;
+    HarvestMoonPatches().TryApplyPatches(gRomHeader.gameCode);
+    if (BadMixerPatch().TryApplyPatch())
+    {
+        (void)0;
+    }
+}
+
+static void disableSramReads(void)
+{
+    memu_setLoad8Handler(0xE, memu_load8Undefined);
+    memu_setLoad8Handler(0xF, memu_load8Undefined);
+    memu_setLoad16Handler(0xE, memu_load16Undefined);
+    memu_setLoad16Handler(0xF, memu_load16Undefined);
+    memu_setLoad32Handler(0xE, memu_load32Undefined);
+    memu_setLoad32Handler(0xF, memu_load32Undefined);
+}
+
+static void disableSramWrites(void)
+{
+    memu_setStore8Handler(0xE, memu_store8Undefined);
+    memu_setStore8Handler(0xF, memu_store8Undefined);
+    memu_setStore16Handler(0xE, memu_store16Undefined);
+    memu_setStore16Handler(0xF, memu_store16Undefined);
+    memu_setStore32Handler(0xE, memu_store32Undefined);
+    memu_setStore32Handler(0xF, memu_store32Undefined);
+}
+
+static void handleSave(const char* savePath)
+{
+    const auto& gameSettings = gAppSettingsService.GetAppSettings().gameSettings;
+    // SD-ROM + slot2-cart mode: save data always lives on the cartridge when
+    // the inserted cart matches the running ROM (checked below).
+    g_useSlot2Save = true;
+    (void)0;
+    slot2Log("useSlot2Save", g_useSlot2Save ? 1 : 0, 0);
+    slot2LogFlush();
+    if (g_useSlot2Save && !slot2CartridgeGameCodeMatches())
+    {
+        x1Stop(X1_SD_SAVE_FALLBACK); // refuse before any SD save file is opened
+    }
+    if (gameSettings.saveType == GbaSaveType::None)
+    {
+        (void)0;
+        disableSramReads();
+        disableSramWrites();
+        return;
+    }
+
+    u32 tagRomAddress;
+    const SaveTypeInfo* saveTypeInfo = SaveTagScanner().FindSaveTag(&gFile, &sdc_cache[0][0], tagRomAddress);
+    
+    if (saveTypeInfo)
+    {
+        (void)0;
+        if (saveTypeInfo->patchFunc)
+        {
+            if (!saveTypeInfo->patchFunc(saveTypeInfo, &gFile, tagRomAddress, &sdc_cache[0][0]))
+            {
+                (void)0;
+            }
+        }
+
+        if ((saveTypeInfo->type & SAVE_TYPE_MASK) == SAVE_TYPE_EEPROM)
+        {
+            disableSramReads();
+        }
+        if ((saveTypeInfo->type & SAVE_TYPE_MASK) == SAVE_TYPE_EEPROM ||
+            (saveTypeInfo->type & SAVE_TYPE_MASK) == SAVE_TYPE_FLASH)
+        {
+            disableSramWrites();
+        }
+    } 
+      
+    if (g_useSlot2Save)
+    {
+        // Cart save: no SD save file is involved.
+        sav_initializeSave(saveTypeInfo, nullptr);
+    }
+    else
+        sav_initializeSave(saveTypeInfo, savePath);
+}
+
+extern "C" void logAddress(u32 address)
+{
+    (void)0;
+}
+
+static bool shouldMountDsiSd(int argc, char* argv[])
+{
+    if (!Environment::IsDsiMode())
+        return false;
+
+    if (argc == 0)
+        return true;
+
+    if (argv[0][0] == 'f' && argv[0][1] == 'a' && argv[0][2] == 't' && argv[0][3] == ':')
+        return false;
+
+    return true;
+}
+
+static void applyGameJitPatches()
+{
+    (void)0;
+
+    const auto& runSettings = gAppSettingsService.GetAppSettings().runSettings;
+    for (u32 i = 0; i < runSettings.jitPatchAddressCount; ++i)
+    {
+        u32 jitPatchAddress = runSettings.jitPatchAddresses[i];
+        if (jitPatchAddress >= 0x08000000u && jitPatchAddress < 0x0A000000u)
+        {
+            (void)0;
+            if (jitPatchAddress >= ROM_LINEAR_GBA_ADDRESS && jitPatchAddress < ROM_LINEAR_END_GBA_ADDRESS)
+            {
+                jit_processArmInstruction(reinterpret_cast<u32*>(jitPatchAddress - ROM_LINEAR_GBA_ADDRESS + ROM_LINEAR_DS_ADDRESS));
+            }
+
+            jit_processArmInstruction(static_cast<u32*>(sdc_loadRomBlockForPatching(jitPatchAddress)));
+        }
+    }
+}
+
+static void setupJit()
+{
+    jit_init();
+
+    const auto& runSettings = gAppSettingsService.GetAppSettings().runSettings;
+    if (runSettings.enableJit)
+    {
+        if (runSettings.jitPatchAddresses && runSettings.jitPatchAddressCount > 0)
+        {
+            // manual jit patches
+            applyGameJitPatches();
+            jit_disable();
+        }
+        else
+        {
+            // jit enabled
+            applyBiosJitPatches();
+        }
+    }
+    else
+    {
+        // jit disabled
+        jit_disable();
+    }
+}
+
+static void setupWramInstructionCache()
+{
+    const auto& runSettings = gAppSettingsService.GetAppSettings().runSettings;
+    mpu_setRegionInstructionCacheEnable(MPU_REGION_GBA_IWRAM, runSettings.enableWramInstructionCache);
+    mpu_setRegionInstructionCacheEnable(MPU_REGION_GBA_EWRAM, runSettings.enableWramInstructionCache);
+}
+
+static void setupRomInstructionCache()
+{
+    const auto& runSettings = gAppSettingsService.GetAppSettings().runSettings;
+    mpu_setRegionInstructionCacheEnable(MPU_REGION_MAIN_MEMORY_GBA_ROM, runSettings.enableRomInstructionCache);
+}
+
+static void setupIWramDataCache()
+{
+    const auto& runSettings = gAppSettingsService.GetAppSettings().runSettings;
+    mpu_setRegionDataCacheEnable(MPU_REGION_GBA_IWRAM, runSettings.enableIWramDataCache);
+    mpu_setRegionDataBufferability(MPU_REGION_GBA_IWRAM, false);
+}
+
+static void setupEWramDataCache()
+{
+    const auto& runSettings = gAppSettingsService.GetAppSettings().runSettings;
+    mpu_setRegionDataCacheEnable(MPU_REGION_GBA_EWRAM, runSettings.enableEWramDataCache);
+    mpu_setRegionDataBufferability(MPU_REGION_GBA_EWRAM, false);
+}
+
+static void setupArm9Clock()
+{
+    if (Environment::IsDsiMode())
+    {
+        const auto& runSettings = gAppSettingsService.GetAppSettings().runSettings;
+        ScfgArm9Clock arm9Clock = runSettings.forceDSModeArm9ClockSpeed
+            ? ScfgArm9Clock::Nitro67MHz    // Force DS mode clock if true
+            : ScfgArm9Clock::Twl134MHz;
+
+        scfg_setArm9Clock(arm9Clock);
+    }
+}
+
+
+[[gnu::noinline, gnu::optimize("Os")]] static void loadWifiIni()
+{
+    FIL f;
+    memset(&f, 0, sizeof(f));
+    if (f_open(&f, "/_gba/wifi.ini", FA_OPEN_EXISTING | FA_READ) != FR_OK)
+        return;
+    char buf[256];
+    UINT br = 0;
+    f_read(&f, buf, sizeof(buf) - 1, &br);
+    f_close(&f);
+    buf[br] = 0;
+
+    bool onl = false;
+    char ssid[32];
+    u16 ssidLen = 0;
+    u32 serverIp = 0;
+    u16 port = 37373;
+    u32 room = 1234;
+
+    char* p = buf;
+    while (*p)
+    {
+        while (*p == ' ' || *p == 13 || *p == 10 || *p == 9) ++p;
+        char* line = p;
+        while (*p && *p != 13 && *p != 10) ++p;
+        if (*p) *p++ = 0;
+        char* eq = line;
+        while (*eq && *eq != '=') ++eq;
+        if (*eq != '=') continue;
+        ++eq;
+        while (*eq == ' ' || *eq == 9) ++eq;
+        if (line[0] == 'o' && line[1] == 'n')
+            onl = (eq[0] == '1');
+        else if (line[0] == 's' && line[1] == 's')
+        {
+            ssidLen = 0;
+            while (eq[ssidLen] && ssidLen < 32) { ssid[ssidLen] = eq[ssidLen]; ++ssidLen; }
+            while (ssidLen > 0 && (ssid[ssidLen - 1] == ' ' || ssid[ssidLen - 1] == 9)) --ssidLen;
+        }
+        else if (line[0] == 's' && line[1] == 'e')
+        {
+            u32 oct[4] = {0,0,0,0};
+            int oi = 0;
+            for (const char* q = eq; *q && oi < 4; ++q)
+            {
+                if (*q >= '0' && *q <= '9') oct[oi] = oct[oi] * 10 + (u32)(*q - '0');
+                else if (*q == '.') ++oi;
+            }
+            if (oi == 3)
+                serverIp = (oct[0] & 0xFFu) | ((oct[1] & 0xFFu) << 8) | ((oct[2] & 0xFFu) << 16) | ((oct[3] & 0xFFu) << 24);
+        }
+        else if (line[0] == 'p' || line[0] == 'r')
+        {
+            u32 v = 0;
+            for (const char* q = eq; *q >= '0' && *q <= '9'; ++q) v = v * 10 + (u32)(*q - '0');
+            if (line[0] == 'p') port = (u16)v;
+            else room = v;
+        }
+    }
+    if (ssidLen && serverIp)
+        rfu_setOnlineConfig(ssid, ssidLen, serverIp, port, room, onl);
+}
+
+static void loadGameSpecificSettings()
+{
+    auto path = std::make_unique<char[]>(128);
+    mini_snprintf(path.get(), 128, GAME_SETTINGS_FILE_PATH_FORMAT,
+        gRomHeader.gameCode & 0xFF, (gRomHeader.gameCode >> 8) & 0xFF,
+        (gRomHeader.gameCode >> 16) & 0xFF, gRomHeader.gameCode >> 24,
+        gRomHeader.softwareVersion);
+
+    if (gAppSettingsService.TryLoadAppSettings(path.get()))
+    {
+        (void)0;
+    }
+}
+
+[[gnu::interrupt("IRQ")]]
+static void splashScreenIrqHandler()
+{
+    rtos_ackIrqMask(RTOS_IRQ_VBLANK);
+    if (sSplashScreen)
+    {
+        sSplashScreen->VBlank();
+    }
+}
+
+static void startSplashScreenAnimation()
+{
+    REG_IME = 0;
+    rtos_setIrqMask(0);
+
+    // Set the irq vector (at a mirror address to keep GCC happy)
+    *(vu32*)0x01000018 = 0xE51FF004; // ldr pc,= splashScreenIrqHandler
+    *(vu32*)0x0100001C = (u32)splashScreenIrqHandler;
+
+    rtos_setIrqMask(RTOS_IRQ_VBLANK);
+    rtos_ackIrqMask(~0u);
+    REG_IME = 1;
+    gfx_setVBlankIrqEnabled(true);
+    arm_enableIrqs();
+}
+
+static void waitSplashScreenAnimation()
+{
+    while (!sSplashScreen->IsFinished())
+    {
+        arm_waitForInterrupt();
+    }
+}
+
+static void stopSplashScreenAnimation()
+{
+    arm_disableIrqs();
+    REG_IME = 0;
+    gfx_setVBlankIrqEnabled(false);
+    rtos_setIrqMask(0);
+    rtos_ackIrqMask(~0u);
+
+    *(vu32*)0x01000018 = 0xEAFFFFFE; // b .
+    *(vu32*)0x0100001C = 0xEAFFFFFE; // b .
+}
+
+extern u32 hicodeUndefinedData[];
+
+extern "C" void gbaRunnerMain(int argc, char* argv[])
+{
+    heap_init();
+
+    REG_DISPCNT = 0x10000;
+    REG_DISPCNT_SUB = 0x10000;
+    GFX_PLTT_BG_SUB[0] = 0;
+
+    vm_nestedIrqLevel = 1; // prevent enabling nested irqs during initialization
+
+    sSplashScreen = new SplashScreen();
+    sSplashScreen->Initialize();
+
+    mem_setVramBMapping(MEM_VRAM_AB_MAIN_BG_40000);
+    mem_setVramCMapping(MEM_VRAM_C_LCDC);
+    mem_setVramDMapping(MEM_VRAM_D_LCDC);
+    // these are already mapped by bootstrap
+    // mem_setVramEMapping(MEM_VRAM_E_MAIN_BG_00000);
+    // mem_setVramFMapping(MEM_VRAM_FG_MAIN_OBJ_00000);
+    // mem_setVramGMapping(MEM_VRAM_FG_MAIN_OBJ_04000);
+    mem_setNtrWramMapping(MEM_NTR_WRAM_ARM9, MEM_NTR_WRAM_ARM9);
+    mem_setVramHMapping(MEM_VRAM_H_LCDC);
+    mem_setVramIMapping(MEM_VRAM_I_LCDC);
+    sys_set3DGeometryEnginePower(true); // enable geometry engine to generate gx fifo irq
+    REG_GXSTAT = 0; // gx fifo irqs must be off
+
+    Environment::Initialize();
+    setupLogger();
+
+    mem_setMainMemoryPriority(EXMEMCNT_MAIN_MEM_PRIO_ARM7);
+
+    startSplashScreenAnimation();
+
+    bool mountResult;
+    if (shouldMountDsiSd(argc, argv))
+        mountResult = mountDsiSd();
+    else
+        mountResult = mountDldi();
+
+    if (!mountResult)
+    {
+        GFX_PLTT_BG_MAIN[0] = 0x1F << 10;
+        while (1);
+    }
+
+    // X1: retain NullLogger; no mkdir, create/truncate, or file logger open.
+
+    // if (Environment::SupportsAgbSemihosting())
+        // mountAgbSemihosting();
+
+    gAppSettingsService.TryLoadAppSettings(SETTINGS_FILE_PATH);
+
+    patch_resetSwiPatches();
+    loadGbaBios();
+    relocateGbaBios();
+    applyBiosVmPatches();
+    const char* romPath = argc > 1 ? argv[1] : DEFAULT_ROM_FILE_PATH;
+
+    // Slot2-cart mode is the primary target: whenever a cart is inserted its
+    // ROM is used (with SD patches applied), regardless of which ROM file was
+    // clicked. SD mode remains as a fallback when no cart is present.
+    if (checkSlot2())
+    {
+        loadGbaCart(romPath);
+    }
+    else
+    {
+        x1Stop(X1_NO_CART);
+    }
+    d2SealRuntime(); // no SD writes from here through retail-save/gameplay
+    char* romExtension = strrchr(romPath, '.');
+    if (romExtension)
+    {
+        romExtension[1] = 's';
+        romExtension[2] = 'a';
+        romExtension[3] = 'v';
+        romExtension[4] = '\0';
+    }
+    loadGameSpecificSettings();
+    loadWifiIni();
+    handleSave(romPath);
+    if (!g_useSlot2Save) x1Stop(X1_SD_SAVE_FALLBACK);
+    SelfModifyingPatches().ApplyPatches(gAppSettingsService.GetAppSettings().runSettings);
+
+    waitSplashScreenAnimation();
+    stopSplashScreenAnimation();
+    delete sSplashScreen;
+    sSplashScreen = nullptr;
+
+    const auto& displaySettings = gAppSettingsService.GetAppSettings().displaySettings;
+    gGbaDisplayConfigurationService.ApplyDisplaySettings(displaySettings);
+    if (displaySettings.enableCenterAndMask)
+    {
+        gGbaBorderService.SetupBorder(displaySettings.borderImage, gRomHeader.gameCode);
+    }
+
+    // Do not clear ewram before we read argv
+    memset((void*)0x02000000, 0, 256 * 1024);
+    memset((void*)0x03000000, 0, 32 * 1024);
+    memset((void*)GFX_BG_MAIN, 0, 64 * 1024);
+    memset((void*)((u32)GFX_BG_MAIN + 0x40000), 0, 128 * 1024); // vram B
+    memset((void*)GFX_OBJ_MAIN, 0, 32 * 1024);
+    memset(emu_ioRegisters, 0, sizeof(emu_ioRegisters));
+    memu_initializeArmDispatchTable();
+    vm_initializeUndefinedArmTable();
+    setupJit();
+    // The RFU adapter hooks are written into the patched linear image, so the
+    // install has to run after SelfModifyingPatches above and after the ROM is
+    // resident in main memory. rfu_install validates the game code, the
+    // revision and an FNV-1a signature over the FireRed wireless library, so a
+    // build that does not match is left untouched instead of being corrupted.
+    // Unlike the SD-only RFU build this is not gated on the save backend: in
+    // Patch mode the ROM still lives at ROM_LINEAR_DS_ADDRESS and the external
+    // BPRJ00 patch does not modify the library blocks, so the same hooks apply.
+    static unsigned sRfuInstallResult = 0;
+    {
+        // Diagnostics for the desktop harness: 0x52465500 | rfu | dsi<<1.
+        gRfuDiagCalled = 0x52465500u
+            | (gAppSettingsService.GetAppSettings().runSettings.enableRfu ? 1u : 0u)
+            | (Environment::IsDsiMode() ? 2u : 0u);
+        gRfuDiagGameCode = gRomHeader.gameCode;
+        gRfuDiagRevision = gRomHeader.softwareVersion;
+        dc_flushRange((void*)&gRfuDiagCalled, 32);
+        dc_drainWriteBuffer();
+    }
+    if (!Environment::IsDsiMode())
+        sRfuInstallResult = rfu_install(gRomHeader.gameCode, gRomHeader.softwareVersion,
+            gAppSettingsService.GetAppSettings().runSettings.enableRfu);
+    if (sRfuInstallResult == 3)
+    {
+        volatile u16& vcount = *reinterpret_cast<volatile u16*>(0x04000006);
+        for (unsigned i = 0; i < 45; ++i)
+        {
+            if (rfu_radioReport().stage >= 2)
+                break;
+            while (vcount >= 192) {}
+            while (vcount < 192) {}
+        }
+    }
+    if (gAppSettingsService.GetAppSettings().runSettings.enableRfu)
+    {
+        // 1 = not FireRed BPRJ00, 2 = wireless library signature mismatch,
+        // 3 = hooks installed. Anything but 3 leaves the ROM untouched.
+        (void)0;
+        slot2Log("rfuInstall", (u32)sRfuInstallResult, 0);
+        slot2LogFlush();
+    }
+    dma_init();
+    gbas_init();
+    extern u8 __ewram_start[], __ewram_end[];
+    dc_flushRange(__ewram_start, (u32)(__ewram_end - __ewram_start));
+    dc_flushRange((void*)ROM_LINEAR_DS_ADDRESS, ROM_LINEAR_SIZE);
+    dc_flushRange(gGbaBios, sizeof(gGbaBios));
+    dc_drainWriteBuffer();
+    ic_invalidateAll();
+    setupWramInstructionCache();
+    setupRomInstructionCache();
+    setupIWramDataCache();
+    setupEWramDataCache();
+    setupArm9Clock();
+
+    hic_initialize();
+    perfScreenInit();
+    vm_nestedIrqLevel = 0;  // restore nested irq level
+    rtos_setIrqMask(RTOS_IRQ_VBLANK);
+    rtos_ackIrqMask(~0u);
+    REG_IME = 1;
+    gfx_setVBlankIrqEnabled(true);
+    const auto& runSettings = gAppSettingsService.GetAppSettings().runSettings;
+    VirtualMachine virtualMachine
+    {
+        runSettings.skipBiosIntro ? (void*)&emu_resetVectorSkipBootAnimation : &gGbaBios[0],
+        &gGbaBios[0x140 >> 2],
+        &gGbaBios[0x128 >> 2]
+    };
+    context_t runContext { };
+    virtualMachine.Run(&runContext);
+    while (true);
+}

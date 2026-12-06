@@ -1,0 +1,5 @@
+online=1
+ssid=YourHotspotName
+server=YOUR_RELAY_IP
+port=37373
+room=1234
