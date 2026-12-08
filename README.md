@@ -30,6 +30,11 @@ No ESP32, no PC bridge, no cables — just a Nintendo DS Lite (Slot-2 cartridge 
 
 > This repository/release does **not** include any game ROMs, BIOS files, saves, or translation patches. Please back up your saves before testing.
 
+### Quick Start Without Translation Patches (Retail ROMs / Carts)
+- **Use the Save build (`GBARunner3_v1.4_save.nds`)**, **not** the `slot2patch` build (`slot2patch` intentionally halts if no matching `.patch` file exists in `/_gba/titles/`).
+- Rename `GBARunner3_v1.4_save.nds` to `GBARunner3.nds` and place it in `/_nds/TWiLightMenu/emulators/` on your SD card, then launch your unmodified `.gba` ROM directly from TWiLight Menu++ (3DS, DSi, or DS Lite flashcart).
+- **Using a real Slot-2 GBA cartridge on DS Lite?** Keep a matching unmodified `.gba` ROM on the SD card, insert your retail cartridge into Slot-2, and launch via the Save build — it automatically detects the matching Game ID and reads/writes your **real cartridge save and RTC** directly.
+
 ### Online Setup (`/_gba/wifi.ini`)
 Copy `wifi.ini.example` to `/_gba/wifi.ini` on your SD card (pure ASCII only, no non-ASCII comments):
 
