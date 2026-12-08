@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """
+Copyright (c) 2026 chr5122
 GBARunner3 Online UDP Relay Server (MAX_ROOMS=30, rate-limited, NAT-deduped)
+Original project: https://github.com/chr5122/GBARunner3-slot2patch-review
 Zero external dependencies (Python 3 stdlib only).
 """
 import argparse, socket, struct, time

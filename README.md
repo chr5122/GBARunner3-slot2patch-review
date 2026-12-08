@@ -21,8 +21,8 @@ No ESP32, no PC bridge, no cables — just a Nintendo DS Lite (Slot-2 cartridge 
 - **Single-Player Baseline Preserved**: A20 audio, H1 display/window DMA fixes, soft reset (`A + B + Start + Select`), and 3-state Slot-2 RTC fallback.
 
 ### Release Files
-- `GBARunner3_slot2patch1.4_20261206.nds`: NDSL / Slot-2 cartridge Patch build.
-- `GBARunner3_v1.4_save_20261206.nds`: 3DS / TWiLight Menu++ / SD Save build.
+- `GBARunner3_slot2patch1.4.nds`: NDSL / Slot-2 cartridge Patch build.
+- `GBARunner3_v1.4_save.nds`: 3DS / TWiLight Menu++ / SD Save build.
 - `gbr3_relay.py`: Zero-dependency Python 3 UDP relay server (self-host on any VPS).
 - `wifi.ini.example`: Example SD card config (`/_gba/wifi.ini`).
 - `GBARunner3-v1.4-source.tar.gz`: Clean Patch & Save source trees + relay script.
@@ -80,8 +80,8 @@ Not every game revision, cross-language pair, or 3-state RTC edge case has been 
 基于 Gericom 的 **GBARunner3** 与卧看微尘（Wokann）的 Patch / Save 基线，**v1.4** 在完整保留 v1.3 **本地面对面直连**的基础上，新增了 **NDSL / 3DS 原生 Wi-Fi 手机热点直连公网 UDP 远程联机**——无需 ESP32、无需电脑桥接、无需联机线。
 
 ### 文件说明
-- `GBARunner3_slot2patch1.4_20261206.nds`：NDSL / Slot-2 正版卡补丁版（Patch）。
-- `GBARunner3_v1.4_save_20261206.nds`：3DS / TWiLight Menu++ / SD 存档版（Save）。
+- `GBARunner3_slot2patch1.4.nds`：NDSL / Slot-2 正版卡补丁版（Patch）。
+- `GBARunner3_v1.4_save.nds`：3DS / TWiLight Menu++ / SD 存档版（Save）。
 - `gbr3_relay.py`：零依赖 Python 3 公网 UDP 中继服务端（支持一键自建）。
 - `wifi.ini.example`：SD 卡在线配置模板（复制到 `/_gba/wifi.ini` 使用）。
 - `GBARunner3-v1.4-source.tar.gz`：干净脱敏的 Patch / Save 两套源码与中继脚本。
