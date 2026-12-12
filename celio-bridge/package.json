@@ -1,0 +1,9 @@
+{
+  "name": "gbr3-celio-bridge",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "MVP 2-player UDP <-> Celio Socket.IO bridge for GBARunner3 v1.4 Virtual Link Cable",
+  "dependencies": {
+    "socket.io-client": "^4.8.1"
+  }
+}
