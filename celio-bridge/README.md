@@ -10,6 +10,19 @@ A lightweight Node.js bridge that connects a **stock Nintendo DS / DS Lite / 3DS
   - Cable Club entry, room walking, trade table seating, `0x5FFF` room-transition reconnect, 200-byte party exchange, trade animation, and save completion.
 - Supports both **UDP Relay mode** (`--relay`, connecting through your `gbr3_relay.py` server) and **LAN direct mode** (`--local`, listening directly on UDP `37373`).
 
+- A DS Lite and a physical GBA using GB-Link also completed a trade over the internet. Both players saved successfully. Thanks to Coltin for testing.
+- **Battles are experimental.** A hardware test recovered from three short WebSocket interruptions. A later disconnect exceeded the five-second recovery window and ended the session.
+
+实机 NDSL 与通过 GB-Link 接入的 GBA 已完成公网交换，双方正常保存。感谢 Coltin 协助测试。对战仍在测试中，短暂断线有机会恢复，长时间断线仍可能导致通信错误。
+
+## Connection recovery / 断线恢复
+
+The bridge waits for Celio’s `StartHandshake` before pairing with the DS. Status retries reuse the original UUID. Unacknowledged game data keeps its original sequence and contents for up to five retries. Room transitions wait for pending acknowledgements.
+
+Keep the game open during a brief disconnect. If you see `resume_timeout` or `data_failed`, end the in-game link, stop the bridge with Ctrl+C and start a fresh room. A new socket alone cannot restore an expired session. Share only redacted logs. Verbose output can include room codes and network addresses.
+
+桥接收到 Celio 的握手信号后才与掌机配对。游戏数据未获确认时沿用原序号和内容，最多补发五次。短暂断线时保持游戏开启。出现 `resume_timeout` 或 `data_failed` 后，请结束游戏内联机，按 Ctrl+C 停止桥接，再重新开房。分享日志前请遮盖房号和网络地址。
+
 ## Key Features / 核心特性
 
 - **3-in-1 Celio Packet Packing**: Packs up to 3 × 17-byte seat blocks per 51-byte Celio `deviceData` frame during bulk transfers (`0x8888`) and held-key bursts (`0xCAFE`), reducing packet overhead by up to 3x.
@@ -25,7 +38,7 @@ Requires **Node.js 18+**.
 
 ```bash
 cd celio-bridge
-npm install
+npm ci
 ```
 
 ### 2. Run the Bridge / 启动桥接
@@ -52,6 +65,16 @@ Add `--celio-room <4-DIGIT>` (omit it to create a new 2-player room and print th
 
 1. Open [https://celi0.link](https://celi0.link) (or any Celio-compatible device) and enter the 4-digit `CELIO ROOM CODE` printed by the bridge.
 2. On your DS / DS Lite / 3DS running GBARunner3 v1.4, press `L+R+Y` to enable Virtual Link Cable, then talk to the 2nd-floor Pokémon Center Cable Club receptionist.
+
+## Local tests / 本地测试
+
+Run from `celio-bridge/` after installing dependencies. Tests use simulated peers and loopback sockets. No public room is created.
+
+在桥接目录安装依赖后执行以下命令。测试仅使用模拟端和本机回环，不创建公网房间。
+
+```sh
+npm test
+```
 
 ## Credits / 致谢
 

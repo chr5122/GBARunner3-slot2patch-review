@@ -135,9 +135,32 @@ let celioPhase = "init";  // init -> inRoom -> awaitSettings -> awaitStartHandsh
 let celioTxSeq = 0;
 let celioRxExpected = 0;
 let celioLinkAcked = false;
+let statusGeneration = 0;
+let lastJoinAt = 0;
+let lastAdvAt = 0;
+let lastDsSeq = 0;
+let lastDsAt = 0;
+let peerFrameSeen = false;
+// Only this fixed-format event stream is forwarded to the service journal.
+function handshakeEvent(event) {
+  console.log("[g3hs] " + event);
+}
 const celioTxPending = [];
 let celioBatchTimer = null;
 const celioRxBuf = new Map();
+// Celio numbers data across all cable epochs of a single server session.
+// Keep an ordered window, including later ACKs behind an unresolved gap.
+const DATA_WINDOW = 64;
+const DATA_RETRIES = 5;
+const DATA_ACK_MS = 1000;
+const MAX_WAITING_BLOCKS = 384;
+const dataWindow = new Map();
+let dataOffline = false;
+let dataFailed = false;
+let dataRetries = 0;
+let dataPauseTimer = null;
+let dataGapTimer = null;
+let dataLastLog = -Infinity;
 const seenCmdUuids = new Set();
 const seenSessionUuids = new Set();
 
@@ -146,6 +169,9 @@ let dsId = 0;
 let bridgeId = 0;
 let dsPhase = "idle";     // idle -> discovered -> joined -> established
 let dsLinkEpoch = 0;
+// Control packets can be repeated after the next cable session has begun.
+// Keep their identity across resetDsLink, but allow a later hardware reboot.
+const seenControls = new Map();
 let dsReadyCloseEpoch = -1;
 let reconnectingFromDsEpoch = -1;
 let dsExpectedSeq = 1;
@@ -204,21 +230,21 @@ function unpackWire(buf) {
 // --- UDP socket ---
 const udp = dgram.createSocket("udp4");
 
-function sendUdpRaw(buf, target = null) {
+function sendUdpRaw(buf, target = null, done) {
   if (cfg.localPort) {
     const dst = target || dsUdpAddr;
-    if (!dst) return;
-    udp.send(buf, dst.port, dst.address);
+    if (!dst) return done?.();
+    udp.send(buf, dst.port, dst.address, done);
   } else {
-    udp.send(buf, cfg.relayPort, cfg.relayHost);
+    udp.send(buf, cfg.relayPort, cfg.relayHost, done);
   }
 }
 
-function sendWireToDs(type, recipient, words = []) {
-  if (!bridgeId) return;
+function sendWireToDs(type, recipient, words = [], done) {
+  if (!bridgeId) return done?.();
   const hdr = packG3Header(MSG_DATA, cfg.udpRoom, myCid, udpSeq++);
   const wire = packWire(type, bridgeId, recipient, words);
-  sendUdpRaw(Buffer.concat([hdr, wire]));
+  sendUdpRaw(Buffer.concat([hdr, wire]), null, done);
 }
 
 function chooseBridgeId() {
@@ -233,6 +259,8 @@ function resetDsLink(notifyLeave = false) {
     sendWireToDs(MT_LEAVE, dsId);
   }
   dsPhase = "idle";
+  peerFrameSeen = false;
+  lastJoinAt = 0;
   dsExpectedSeq = 1;
   dsRxBuf.clear();
   bridgeNextSeq = 1;
@@ -240,6 +268,14 @@ function resetDsLink(notifyLeave = false) {
   peerCmdQueue.length = 0;
   idleHeldKeyStreak = 0;
   if (!dsReadyClose && !peerReadyClose) {
+    if (dataWindow.size && celioPhase === "linked") failData("epoch_abort");
+    if (celioPhase === "linked") {
+      // The game returned to discovery before a normal 0x5fff transition.
+      // A late LinkConnected ACK must not flush frames from the previous try.
+      ++statusGeneration;
+      celioLinkAcked = false;
+      handshakeEvent("ds_restart");
+    }
     keepAliveOnClose = true;
     clearCelioBatchTimer();
     celioTxPending.length = 0;
@@ -268,62 +304,162 @@ function packBlocks51(items) {
   return data;
 }
 
-function emitCelioBatch(items) {
-  if (!items.length) return;
-  const data = packBlocks51(items);
-  const pkt = [{ sequence: celioTxSeq++, data }];
-  const hasClose = items.some(x => x.isClose);
-  const summary = items.map(x => x.wordsStr).join(" | ");
-  vlog(`[DS -> Celio] seq=${pkt[0].sequence} seat=${mySeat} n=${items.length} words=${summary}`);
-  let firedClose = false;
-  const maybeClose = () => { if (!firedClose) { firedClose = true; checkRoomTransitionClose(); } };
-  celioSocket.timeout(2000).emit("deviceData", pkt, (err) => {
-    if (err) log("[Celio] deviceData send timeout:", err.message);
-    if (hasClose) maybeClose();
+function dataEvent(event) {
+  // No room codes, credentials, addresses, command words or player identifiers.
+  const first = dataWindow.keys().next().value ?? celioTxSeq;
+  console.log(`[g3data] event=${event} tx=${celioTxSeq} oldest=${first} rx=${celioRxExpected} inflight=${dataWindow.size} waiting=${celioTxPending.length} gaps=${celioRxBuf.size} retries=${dataRetries} round=${dsExpectedSeq}`);
+}
+
+setInterval(() => {
+  if (celioPhase === "linked" && !shuttingDown) dataEvent("summary");
+}, 30000);
+
+function cancelData() {
+  clearCelioBatchTimer();
+  clearTimeout(dataPauseTimer);
+  clearTimeout(dataGapTimer);
+  dataPauseTimer = dataGapTimer = null;
+  for (const e of dataWindow.values()) clearTimeout(e.timer);
+  dataWindow.clear();
+  celioTxPending.length = 0;
+  celioRxBuf.clear();
+}
+
+function failData(reason) {
+  if (dataFailed || shuttingDown) return;
+  dataEvent(reason);
+  dataFailed = true;
+  ++statusGeneration;
+  celioLinkAcked = false;
+  celioPhase = "failed";
+  cancelData();
+  handshakeEvent("data_failed");
+}
+
+function transmitData(e) {
+  const seq = e.packet.sequence;
+  if (shuttingDown || dataOffline || dataFailed || e.acked || dataWindow.get(seq) !== e) return;
+  if (e.attempts > DATA_RETRIES) return failData("exhausted");
+  const attempt = ++e.attempts;
+  if (attempt > 1) {
+    ++dataRetries;
+    if (Date.now() - dataLastLog >= 1000) {
+      dataLastLog = Date.now();
+      dataEvent("retry");
+    }
+  }
+  // Reuse the identical sequence and immutable payload, even after reconnect.
+  celioSocket.timeout(DATA_ACK_MS).emit("deviceData", [e.packet], (err, ack) => {
+    if (dataWindow.get(seq) !== e || e.acked || e.attempts !== attempt || dataOffline) return;
+    if (err) {
+      if (attempt > DATA_RETRIES) return failData("exhausted");
+      e.timer = setTimeout(() => transmitData(e), 100 * attempt);
+      return;
+    }
+    if (ack !== true) return failData("rejected");
+    e.acked = true;
+    for (const [key, entry] of dataWindow) {
+      if (!entry.acked) break;
+      dataWindow.delete(key);
+    }
+    if (seq === 0) dataEvent("first_ack");
+    if (attempt > 1 && !dataWindow.size) dataEvent("recovered");
+    if (celioTxPending.length && !celioBatchTimer) flushCelioTxPending();
+    checkRoomTransitionClose();
   });
-  if (hasClose) setTimeout(maybeClose, 150);
+}
+
+function pauseData() {
+  if (shuttingDown || dataFailed || dataOffline || !celioSessionId) return;
+  dataOffline = true;
+  dataEvent("ws_down");
+  for (const e of dataWindow.values()) clearTimeout(e.timer);
+  // The reference server evicts disconnected sessions after five seconds.
+  dataPauseTimer = setTimeout(() => {
+    if (dataOffline) failData("resume_timeout");
+  }, 5000);
+}
+
+function resumeData() {
+  if (!dataOffline || dataFailed || shuttingDown) return;
+  clearTimeout(dataPauseTimer);
+  dataPauseTimer = null;
+  dataOffline = false;
+  dataEvent("ws_up");
+  for (const e of [...dataWindow.values()]) if (!e.acked) transmitData(e);
+  flushCelioTxPending();
+  checkRoomTransitionClose();
 }
 
 function flushCelioTxPending() {
   clearCelioBatchTimer();
-  if (!celioLinkAcked || celioPhase !== "linked") return;
-  while (celioTxPending.length > 0) {
-    const batch = celioTxPending.splice(0, BLOCKS_PER_PACKET);
-    emitCelioBatch(batch);
+  if (!celioLinkAcked || celioPhase !== "linked" || dataOffline || dataFailed || shuttingDown) return;
+  while (celioTxPending.length && dataWindow.size < DATA_WINDOW && !dataFailed) {
+    // Never merge commands from the next cable epoch into an earlier close.
+    if (dsReadyClose && celioTxPending[0].epoch > dsReadyCloseEpoch) break;
+    const batch = [];
+    while (batch.length < BLOCKS_PER_PACKET && celioTxPending.length) {
+      const item = celioTxPending.shift();
+      batch.push(item);
+      if (item.isClose) break;
+    }
+    const packet = {sequence: celioTxSeq++, data: packBlocks51(batch)};
+    const entry = {packet, attempts: 0, acked: false, timer: null};
+    dataWindow.set(packet.sequence, entry);
+    transmitData(entry);
   }
 }
 
 function emitCelioStatus(status) {
   const name = Object.entries(LINK_STATUS).find(([, v]) => v === status)?.[0] || `0x${status.toString(16)}`;
+  const generation = ++statusGeneration;
   if (status === LINK_STATUS.LinkConnected) {
     celioLinkAcked = false;
+    handshakeEvent("connecting");
   } else if (status === LINK_STATUS.LinkClosed) {
     celioLinkAcked = false;
     clearCelioBatchTimer();
     celioTxPending.length = 0;
   } else if (status === LINK_STATUS.LinkReconnecting) {
+    handshakeEvent("reconnecting");
     celioLinkAcked = false;
     clearCelioBatchTimer();
     if (dsLinkEpoch <= reconnectingFromDsEpoch) celioTxPending.length = 0;
   }
   log(`[Celio ->] deviceStatus: ${name} (0x${status.toString(16)})`);
+  // Celio deduplicates status notifications by UUID. Never create a new UUID
+  // for an ACK retry, or the server may count LinkConnected twice.
   const pkt = { uuid: crypto.randomUUID(), linkStatus: status };
-  celioSocket.timeout(2000).emit("deviceStatus", pkt, (err, ack) => {
-    if (err) {
-      log(`[Celio] deviceStatus ${name} timeout/err:`, err.message);
-    } else {
-      vlog(`[Celio] deviceStatus ${name} ack=${ack}`);
+  const current = () => generation === statusGeneration && !shuttingDown;
+  function attempt(n) {
+    if (!current()) return;
+    celioSocket.timeout(2000).emit("deviceStatus", pkt, (err, ack) => {
+      if (!current()) return;
+      if (err || ack !== true) {
+        if (err && n < 3) {
+          handshakeEvent("retry_" + name);
+          setTimeout(() => attempt(n + 1), 200 * n);
+        } else {
+          celioPhase = "failed";
+          handshakeEvent("failed_" + name);
+        }
+        return;
+      }
+      handshakeEvent("ack_" + name);
       if (status === LINK_STATUS.LinkConnected && celioPhase === "linked") {
         setTimeout(() => {
+          if (!current() || celioPhase !== "linked") return;
           celioLinkAcked = true;
+          handshakeEvent("linked");
           flushCelioTxPending();
         }, 80);
       } else if (status === LINK_STATUS.LinkReconnecting && celioPhase === "reconnecting") {
         celioPhase = "readyForHandshake";
         tryAdvanceHandshake();
       }
-    }
-  });
+    });
+  }
+  attempt(1);
 }
 
 function sendWordsToCelio(words4) {
@@ -365,8 +501,8 @@ function sendWordsToCelio(words4) {
     block17[2 + i * 2] = (w16[i] >>> 8) & 0xff;
   }
 
-  const wordsStr = w16.map(x => x.toString(16).padStart(4, "0")).join(" ");
-  celioTxPending.push({ block17, wordsStr, isClose });
+  if (celioTxPending.length >= MAX_WAITING_BLOCKS) return failData("queue_full");
+  celioTxPending.push({ block17, isClose, epoch: dsLinkEpoch });
 
   const waitingForPeerClose = dsReadyClose && dsReadyCloseEpoch >= 0 && dsLinkEpoch > dsReadyCloseEpoch;
   if (!celioLinkAcked || waitingForPeerClose) {
@@ -389,6 +525,9 @@ function sendWordsToCelio(words4) {
 
 function checkRoomTransitionClose() {
   if (!dsReadyClose || !peerReadyClose) return;
+  // An ACK for 0x5fff alone does not prove all preceding data arrived.
+  if (dataFailed || dataOffline || dataWindow.size ||
+      celioTxPending.some(item => item.epoch <= dsReadyCloseEpoch)) return;
   log(`[Link] Both sides sent 0x5FFF (keepAlive=${keepAliveOnClose}). Preparing reconnect...`);
   dsReadyClose = false;
   peerReadyClose = false;
@@ -450,6 +589,16 @@ function advanceDsRx() {
   }
 }
 
+function inviteDsMaster() {
+  // StartHandshake is Celio's barrier for BOTH players. Waiting for
+  // LinkConnected here would deadlock: that requires the player's A press.
+  if (mySeat !== 0 || celioPhase !== "awaitConnect" || dsPhase !== "discovered") return;
+  const now = Date.now();
+  if (now - lastAdvAt > 2000 || now - lastJoinAt < 120) return;
+  lastJoinAt = now;
+  sendWireToDs(MT_JOIN, dsId);
+}
+
 function tryAdvanceHandshake() {
   if (mySeat === null) return;
   if (celioPhase === "awaitSettings") return;
@@ -458,6 +607,7 @@ function tryAdvanceHandshake() {
   const dsReadyForNext = dsPhase !== "idle" && (reconnectingFromDsEpoch === -1 || dsPhase === "discovered" || dsPhase === "joined" || dsLinkEpoch > reconnectingFromDsEpoch);
   if (celioPhase === "readyForHandshake" && dsReadyForNext) {
     celioPhase = "awaitStartHandshake";
+    handshakeEvent("waiting_console");
     emitCelioStatus(LINK_STATUS.HandshakeReceived);
   }
 
@@ -465,29 +615,60 @@ function tryAdvanceHandshake() {
   if (mySeat === 0 && celioPhase === "awaitConnect" && dsPhase === "established") {
     celioPhase = "linked";
     emitCelioStatus(LINK_STATUS.LinkConnected);
-    log("[LINK UP] DS (Seat 0 / Master) <-> Celio Peer (Seat 1 / Slave) established!");
   }
 
   // If DS is Slave (seat 1): once Celio gave ConnectLink AND DS is joined
   if (mySeat === 1 && celioPhase === "gotConnectLink" && dsPhase === "joined") {
     dsPhase = "established";
+    dsLinkEpoch++;
     celioPhase = "linked";
     log("[DS ->] Sending RSGO to DS (Slave)...");
     sendWireToDs(MT_PAYLOAD, dsId, [RS_GO_MAGIC]);
     emitCelioStatus(LINK_STATUS.LinkConnected);
-    log("[LINK UP] Celio Peer (Seat 0 / Master) <-> DS (Seat 1 / Slave) established!");
   }
 }
 
 // --- Handle incoming UDP from DS ---
 function handleWireFromDs(wire) {
+  if (shuttingDown || dataFailed) return;
   if (!wire.sender || wire.sender === bridgeId) return;
   if (wire.recipient && wire.recipient !== bridgeId) return;
+  // Do not interpret a late discovery/leave datagram as a fresh game restart.
+  // Payloads still use the full reorder window, including piggyback recovery.
+  if (wire.seq) {
+    const now = Date.now();
+    const older = wire.sender === dsId && lastDsSeq && now - lastDsAt < 2000 &&
+      ((wire.seq - lastDsSeq) | 0) <= 0;
+    if (older && (wire.type === MT_ADV || wire.type === MT_LEAVE ||
+        wire.type === MT_JOINED || wire.type === MT_JOIN ||
+        (wire.type === MT_PAYLOAD && wire.length === 1 && wire.words[0] === RS_GO_MAGIC))) return;
+    if (!older && (wire.sender === dsId || wire.type === MT_ADV)) {
+      lastDsSeq = wire.seq;
+      lastDsAt = now;
+    }
+  }
+  if (wire.seq && (wire.type === MT_ADV || wire.type === MT_LEAVE ||
+      (wire.type === MT_PAYLOAD && wire.length === 1 && wire.words[0] === RS_GO_MAGIC))) {
+    const key = wire.sender + ":" + wire.type + ":" + wire.seq;
+    const now = Date.now();
+    if (now - (seenControls.get(key) ?? 0) < 2000) return;
+    seenControls.delete(key);
+    seenControls.set(key, now);
+    if (seenControls.size > 64) seenControls.delete(seenControls.keys().next().value);
+  }
 
   if (wire.type === MT_ADV && wire.length === 2 && wire.words[0] === RS_ADV_MAGIC) {
+    lastAdvAt = Date.now();
     if (dsId !== wire.sender) {
       log(`[DS] Discovered GBARunner3 Virtual Cable console id=0x${wire.sender.toString(16)}`);
       dsId = wire.sender;
+    }
+    // The DS only advertises while it has no peer. A fresh advertisement
+    // after Joined means it backed out before A and its Leave may have been lost.
+    if (dsPhase === "joined") {
+      dsPhase = "discovered";
+      lastJoinAt = 0;
+      handshakeEvent("starting_link");
     }
     if (dsPhase === "established" || dsPhase === "idle") {
       if (dsPhase === "established") {
@@ -495,18 +676,25 @@ function handleWireFromDs(wire) {
         resetDsLink(false);
       }
       dsPhase = "discovered";
+      if (celioPhase === "linked" && !dsReadyClose && !peerReadyClose) {
+        celioPhase = "readyForHandshake";
+      }
+      handshakeEvent("ds_found");
       tryAdvanceHandshake();
     }
-    if (mySeat === 0 && (dsPhase === "discovered")) {
-      // Bridge is Slave (bridgeId < dsId), join DS
-      sendWireToDs(MT_JOIN, dsId);
-    }
+    inviteDsMaster();
     return;
   }
 
   if (wire.type === MT_JOIN && mySeat === 1 && wire.recipient === bridgeId) {
+    if (celioPhase === "linked" && wire.sender === dsId && dsPhase === "established" && dsExpectedSeq === 1) {
+      sendWireToDs(MT_JOINED, dsId);
+      return;
+    }
+    if (celioPhase !== "awaitConnect" && celioPhase !== "gotConnectLink") return;
     dsId = wire.sender;
     if (dsPhase !== "established") {
+      if (dsPhase !== "joined") handshakeEvent("wait_master");
       dsPhase = "joined";
       log(`[DS] Received Join from DS (0x${dsId.toString(16)}), sending Joined (Bridge=Master, DS=Slave)`);
       sendWireToDs(MT_JOINED, dsId);
@@ -516,8 +704,9 @@ function handleWireFromDs(wire) {
   }
 
   if (wire.type === MT_JOINED && mySeat === 0 && wire.recipient === bridgeId) {
-    if (dsPhase !== "established") {
+    if (celioPhase === "awaitConnect" && dsPhase === "discovered" && lastJoinAt && wire.sender === dsId) {
       dsPhase = "joined";
+      handshakeEvent("confirm");
       log(`[DS] Received Joined from DS (0x${dsId.toString(16)}) (DS=Master, Bridge=Slave)`);
       tryAdvanceHandshake();
     }
@@ -525,6 +714,7 @@ function handleWireFromDs(wire) {
   }
 
   if (wire.type === MT_PAYLOAD && wire.sender === dsId && wire.recipient === bridgeId) {
+    if (dsPhase !== "established" && !(mySeat === 0 && celioPhase === "awaitConnect" && lastJoinAt)) return;
     if (wire.length === 1 && wire.words[0] === RS_GO_MAGIC) {
       if (dsPhase !== "established") {
         dsPhase = "established";
@@ -540,6 +730,11 @@ function handleWireFromDs(wire) {
       const rawSeq = wire.words[0] >>> 0;
       const isReply = (rawSeq & 0x80000000) !== 0;
       const seq = rawSeq & 0x7fffffff;
+      if (!seq || seq - dsExpectedSeq >= bridgeRing.length) return;
+      if (dsExpectedSeq === 1 && dsRxBuf.size === 0) handshakeEvent("ds_first_frame");
+      // Capture this before draining the receive window. The newly sent
+      // frames (including frames unblocked by a gap fill) are not retries.
+      const wasSent = seq < bridgeNextSeq;
       if (dsPhase !== "established" && seq >= 1 && seq <= 16) {
         dsPhase = "established";
         dsLinkEpoch++;
@@ -568,7 +763,7 @@ function handleWireFromDs(wire) {
           bridgeNextSeq++;
         }
         // If DS is retransmitting an older seq, reply from ring buffer
-        if (!isReply && seq < bridgeNextSeq) {
+        if (!isReply && wasSent) {
           const ringEntry = bridgeRing[seq & 31];
           if (ringEntry && ringEntry.seq === seq) {
             sendBridgeFrame(seq, true);
@@ -582,6 +777,7 @@ function handleWireFromDs(wire) {
   if (wire.type === MT_LEAVE && wire.sender === dsId) {
     log("[DS] Received Leave from DS");
     resetDsLink(false);
+    handshakeEvent("ds_leave");
   }
 }
 
@@ -622,12 +818,14 @@ setInterval(() => {
 }, 3000);
 
 setInterval(() => {
+  inviteDsMaster();
   // When Bridge is Seat 1 (DS is Slave), broadcast RSLK while waiting for DS to Join
-  if (mySeat === 1 && bridgeId && (dsPhase === "idle" || dsPhase === "discovered")) {
+  if (mySeat === 1 && bridgeId && (celioPhase === "awaitConnect" || celioPhase === "gotConnectLink")
+      && (dsPhase === "idle" || dsPhase === "discovered")) {
     sendWireToDs(MT_ADV, 0, [RS_ADV_MAGIC, 2]);
   }
   // Keep re-sending RSGO if DS hasn't sent seq=1 yet
-  if (mySeat === 1 && dsPhase === "established" && dsExpectedSeq === 1 && dsId) {
+  if (mySeat === 1 && celioPhase === "linked" && dsPhase === "established" && dsExpectedSeq === 1 && dsId) {
     sendWireToDs(MT_PAYLOAD, dsId, [RS_GO_MAGIC]);
   }
 }, 150);
@@ -645,9 +843,11 @@ function startCelio() {
     timeout: 5000,
   });
 
+  celioSocket.on("disconnect", pauseData);
   celioSocket.on("connect", () => {
     if (celioSessionId) {
       log(`[Celio] WebSocket reconnected (keeping session ${celioSessionId})`);
+      resumeData();
       return;
     }
     log("[Celio] WebSocket connected!");
@@ -656,7 +856,7 @@ function startCelio() {
       celioSocket.emit("sessionJoin", cfg.celioRoom, (res) => {
         if (res?.variant === "Ok") {
           celioSessionId = res.value.id;
-          celioPhase = "inRoom";
+          if (celioPhase === "init") celioPhase = "inRoom";
           log(`[Celio] Joined room ${celioSessionId} (full=${res.value.full})`);
         } else {
           log("[Celio] sessionJoin failed:", JSON.stringify(res));
@@ -668,7 +868,7 @@ function startCelio() {
       celioSocket.emit("sessionCreate", 2, (res) => {
         if (res?.variant === "Ok") {
           celioSessionId = res.value.id;
-          celioPhase = "inRoom";
+          if (celioPhase === "init") celioPhase = "inRoom";
           log(`================================================`);
           log(`  CELIO ROOM CODE: ${celioSessionId}`);
           log(`  Open https://celi0.link -> Join Room ${celioSessionId}`);
@@ -687,32 +887,49 @@ function startCelio() {
 
   celioSocket.on("partyReady", (data, ack) => {
     if (typeof ack === "function") ack(true);
+    if (dataFailed) return;
     if (data?.uuid && seenSessionUuids.has(data.uuid)) return;
     if (data?.uuid) seenSessionUuids.add(data.uuid);
     log("[Celio] Party ready (2/2 players in room)! Requesting PlayerSettings...");
+    handshakeEvent("party_ready");
     celioPhase = "awaitSettings";
     emitCelioStatus(LINK_STATUS.AwaitMode);
   });
 
   celioSocket.on("partyNotReady", (data, ack) => {
     if (typeof ack === "function") ack(true);
+    if (dataFailed) return;
+    if (dataWindow.size || celioTxPending.length || celioRxBuf.size) return failData("peer_left");
+    cancelData();
     log("[Celio] Partner left / party not ready");
+    ++statusGeneration;
+    celioPhase = "inRoom";
+    celioLinkAcked = false;
+    dsReadyClose = peerReadyClose = false;
+    dsReadyCloseEpoch = reconnectingFromDsEpoch = -1;
+    resetDsLink(true);
+    mySeat = null;
+    bridgeId = 0;
+    handshakeEvent("waiting_peer");
   });
 
   celioSocket.on("sessionClose", (data, ack) => {
     if (typeof ack === "function") ack(true);
     log("[Celio] Session closed by server.");
-    resetDsLink(true);
-    process.exit(0);
+    shutdownCleanly();
   });
 
   celioSocket.on("deviceCommand", (cmdPkt, ack) => {
     if (typeof ack === "function") ack(true);
+    if (dataFailed) return;
     if (!cmdPkt || seenCmdUuids.has(cmdPkt.uuid)) return;
     seenCmdUuids.add(cmdPkt.uuid);
 
     switch (cmdPkt.command) {
       case CMD_TYPE.PlayerSettings:
+        if (celioPhase !== "awaitSettings") break;
+        ++statusGeneration;
+        handshakeEvent("settings");
         playerCount = cmdPkt.args?.playerCount ?? 2;
         mySeat = cmdPkt.args?.playerIndex ?? 0;
         chooseBridgeId();
@@ -722,12 +939,17 @@ function startCelio() {
         break;
 
       case CMD_TYPE.StartHandshake:
+        if (celioPhase !== "awaitStartHandshake") break;
+        ++statusGeneration;
         log("[Celio <-] StartHandshake (0x12)");
         celioPhase = "awaitConnect";
+        handshakeEvent("starting_link");
+        inviteDsMaster();
         tryAdvanceHandshake();
         break;
 
       case CMD_TYPE.ConnectLink:
+        if (mySeat !== 1 || celioPhase !== "awaitConnect") break;
         log("[Celio <-] ConnectLink (0x13)");
         celioPhase = "gotConnectLink";
         tryAdvanceHandshake();
@@ -740,9 +962,10 @@ function startCelio() {
 
   celioSocket.on("deviceData", (packets, ack) => {
     if (typeof ack === "function") ack(true);
-    if (!Array.isArray(packets)) return;
+    if (dataFailed || !Array.isArray(packets)) return;
     for (const pkt of packets) {
       if (pkt.sequence < celioRxExpected || celioRxBuf.has(pkt.sequence)) continue;
+      if (celioRxBuf.size >= 512) return failData("rx_full");
       celioRxBuf.set(pkt.sequence, pkt.data);
     }
     while (celioRxBuf.has(celioRxExpected)) {
@@ -761,6 +984,10 @@ function startCelio() {
           if (words[i] !== 0) nonZero = true;
         }
         if (!nonZero) continue;
+        if (!peerFrameSeen) {
+          peerFrameSeen = true;
+          handshakeEvent("peer_first_frame");
+        }
         if (words[0] === LINKCMD_SEND_HELD_KEYS && words[1] === LINK_KEY_CODE_EXIT_ROOM) {
           keepAliveOnClose = false;
         }
@@ -775,6 +1002,14 @@ function startCelio() {
         }
         checkRoomTransitionClose();
       }
+    }
+    if (!celioRxBuf.size) {
+      clearTimeout(dataGapTimer);
+      dataGapTimer = null;
+    } else if (!dataGapTimer) {
+      dataGapTimer = setTimeout(() => {
+        if (celioRxBuf.size) dataEvent("rx_gap");
+      }, 1500);
     }
   });
 }
@@ -793,13 +1028,26 @@ if (cfg.localPort) {
   });
 }
 
-process.on("SIGINT", () => {
+let shuttingDown = false;
+function shutdownCleanly() {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  cancelData();
   log("Shutting down...");
-  resetDsLink(true);
   if (celioSocket?.connected) {
     celioSocket.emit("sessionLeft");
     celioSocket.disconnect();
   }
-  udp.close();
-  process.exit(0);
-});
+  // udp.send can still be resolving the host when close() is called.
+  // Wait for send completion before closing, with a bounded shutdown.
+  setTimeout(() => process.exit(0), 500).unref();
+  const close = err => {
+    if (err) log("[UDP] Leave send failed:", err.code);
+    try { udp.close(() => process.exit(0)); } catch { process.exit(0); }
+  };
+  if (dsId && bridgeId) sendWireToDs(MT_LEAVE, dsId, [], close);
+  else close();
+}
+
+process.on("SIGINT", shutdownCleanly);
+process.on("SIGTERM", shutdownCleanly);
