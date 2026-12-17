@@ -1,5 +1,7 @@
 # 作者审阅入口
 
+> 历史记录，保留撰写时的版本与验证状态。最新使用方法见 [v1.5 首页](../README.md)，各版下载见 [版本列表](../releases/README.md)。
+
 [返回首页](../README.md) · [版本指纹](archive/VERSIONS.md) · [验证状态](archive/STATUS.md) · [历史版本](archive/VERSION_HISTORY.md)
 
 ## 按功能审阅

@@ -1,5 +1,7 @@
 # D2 / G1 历史首页
 
+> 历史记录，保留撰写时的版本与验证状态。最新使用方法见 [v1.5 首页](../README.md)，各版下载见 [版本列表](../releases/README.md)。
+
 以下是整理前的首页内容，仅将相对文档链接调整到原文件位置。当前进度请看[新首页](../README.md)。
 
 - [GitHub 原始固定提交页面](https://github.com/chr5122/GBARunner3-slot2patch-review/blob/91ec17c54f2b86abebfffdcec88a00a528f3d616/README.md)

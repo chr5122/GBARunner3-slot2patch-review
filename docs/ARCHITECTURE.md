@@ -1,5 +1,25 @@
 # 架构与核心改动说明
 
+[首页](../README.md) · [编译](BUILD.md) · [联机](ONLINE.md)
+
+## v1.5 的启动与存档
+
+[统一启动器](../patch/code/bootstrap/arm9/source/main.cpp) 在启动时只装入一个 ARM9 内核。非空游戏路径优先选择 Save。直接运行时检测 Slot-2，有有效卡带就选择 Patch，其他情况由 Save 打开 `/rom.gba`。两个内核共用 Patch 工程构建的 ARM7。
+
+| 路径 | 在哪里看 |
+| --- | --- |
+| 卡带与可选汉化 | [Patch 入口](../patch/code/core/arm9/source/main.cpp) · [补丁和预处理缓存](../patch/code/core/arm9/source/Patches/ExternalPatch.cpp) |
+| SD 游戏及匹配卡带检测 | [Save 入口](../save/code/core/arm9/source/main.cpp) · [游戏设置](../save/code/core/arm9/source/Application/Settings/GameSettings.h) |
+| 卡带 Flash | [Patch 的 SaveSlot2.cpp](../patch/code/core/arm9/source/Save/SaveSlot2.cpp) · [Save 的 SaveSlot2.cpp](../save/code/core/arm9/source/Save/SaveSlot2.cpp) |
+| SD 存档 | [分块写入](../save/code/core/arm9/source/Save/Save.cpp) · [FatFs 数据同步](../save/code/core/arm9/source/Fat/ff.c) |
+| 本地与公网 | [ARM9 协议](../patch/code/core/arm9/source/Peripherals/Rfu.cpp) · [ARM7 无线驱动](../patch/code/core/arm7/source/Wireless/) · [UDP 中继](../relay/gbr3_relay.py) |
+
+v1.5 的卡带保存会跳过未变化的 4 KiB 扇区，并在 Flash 等待期间响应音频中断。SD 路径按 512 字节比较和写入。具体改动和实机验证范围见 [v1.5 发布说明](../RELEASE_NOTES.md)。
+
+---
+
+## v1.3 历史架构
+
 本文面向希望阅读源码、排查问题或参与二次开发的贡献者，按功能模块说明 **v1.3（Patch / Save 双版本）** 的核心实现位置与硬件约束。
 
 ## 1. 两套构建的定位与差异

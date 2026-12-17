@@ -1,5 +1,7 @@
 # GBARunner3 版本沿革
 
+> 历史记录，保留撰写时的版本与验证状态。最新使用方法见 [v1.5 首页](../../README.md)，各版下载见 [版本列表](../../releases/README.md)。
+
 [首页](../../README.md) · [下载 v1.3](../../releases/v1.3/README.md) · [版本指纹](VERSIONS.md) · [小更新索引](../CHANGE_INDEX.md) · [Wokann 上游 PR](../UPSTREAM_PRS.md)
 
 ## 版本编号

@@ -1,5 +1,25 @@
 # 编译与调试指南
 
+[首页](../README.md) · [架构](ARCHITECTURE.md) · [v1.5 发布记录](../RELEASE_NOTES.md)
+
+## v1.5 单文件版
+
+从仓库根目录开始。使用包含 `ds_rules` 的 devkitARM、libnds、ndstool 和 Make。设置 `DEVKITPRO`、`DEVKITARM`、`PATH` 的示例见下方环境准备。保留并列的 `patch/` 和 `save/` 两棵源码树。
+
+```sh
+make -C save/code/libs/libtwl -j1
+make -C save/code/core/arm9 -j1
+make -C patch/code -j1
+```
+
+先生成 `save/code/core/arm9/arm9.bin`。[Patch 顶层 Makefile](../patch/code/Makefile) 会编译其 libtwl 和启动器。[启动器 Makefile](../patch/code/bootstrap/Makefile) 再编译 Patch ARM9、复制两个内核、构建共享 ARM7 和启动程序，最后输出 **`patch/code/bootstrap/GBARunner3.nds`**。发布附件名为 `GBARunner3_v1.5.nds`。建议从干净检出串行构建，避免启动器在复制内核之前开始打包。
+
+发布前分别验证直接启动实体卡、带路径启动 SD 游戏和无卡启动 `/rom.gba`。用存档副本检查写入目标、关机读档和保存期间的声音。对比发布附件时请使用 [v1.5 附件校验表](https://github.com/chr5122/GBARunner3-slot2patch-review/releases/download/v1.5/SHA256SUMS.txt)。
+
+---
+
+## v1.3 历史构建指南
+
 本文说明如何从 `releases/v1.3/GBARunner3-v1.3-source.tar.gz` 复现编译 Patch 版与 Save 版 `.nds` 程序，以及如何做基本检查与双机联机调试。
 
 ## 1. 环境准备

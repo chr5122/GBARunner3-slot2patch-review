@@ -1,5 +1,7 @@
 # patch 项目：slot2patch
 
+> 历史记录，保留撰写时的版本与验证状态。最新使用方法见 [v1.5 首页](../README.md)，各版下载见 [版本列表](../releases/README.md)。
+
 **2026-11-02 社区 PATCH 主线已整合 H1＋SR2**（含跨行状态一致采样加固）。[整合记录](archive/early-review/h1_sr2_mainline/README.md) · [完整源码](https://github.com/chr5122/GBARunner3/tree/65866604e5fd4e90c51eb32e6ea34bb251d075c4)。H1/SR2 分别有用户实机成功反馈；最终组合通过电脑回归，仍待实机复测。A2 未加入，save 线本轮未改。
 
 [返回首页](../README.md) · [save 项目](SAVE.md) · [验证状态](archive/STATUS.md) · [版本哈希](archive/VERSIONS.md)

@@ -1,5 +1,7 @@
 # save 项目：slot2save
 
+> 历史记录，保留撰写时的版本与验证状态。最新使用方法见 [v1.5 首页](../README.md)，各版下载见 [版本列表](../releases/README.md)。
+
 [返回首页](../README.md) · [patch 项目](PATCH.md) · [验证状态](archive/STATUS.md) · [版本哈希](archive/VERSIONS.md)
 
 ## 运行方式与父本

@@ -4,7 +4,7 @@ Built from isolated source tree `work/exp-v1.4.2-unified-20261216/` (locked `v1.
 
 ## Release Binary
 
-- `GBARunner3_v1.5_20261216.nds`
+- `GBARunner3_v1.5.nds`
   - Size: `398848` bytes
   - SHA-256: `0dab4707279690bd94de4bb368fd405fa2cc361dcc0bad8d27d80b812db77f39`
   - Cross-mode veneers: **0** (`bootstrap`, `patch` ARM9, `save` ARM9)

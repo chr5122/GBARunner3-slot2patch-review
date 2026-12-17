@@ -58,6 +58,16 @@
 
 具体 ROM 范围和逐项验证见 [1.3 完整更新日志](../releases/v1.3/CHANGELOG.md)，程序、配置和源码见 [1.3 下载](../releases/v1.3/README.md)。
 
-## 1.4 Online 测试中
+## 1.4 原生 Wi-Fi 公网联机
 
-已有 Patch／Save 公网联机原型、Wi-Fi 配置读取及 UDP 中继。跨网络的双机发现、交换和对战仍待实机验收。[原型下载](https://github.com/chr5122/GBARunner3-slot2patch-review/releases/tag/v1.4-online-prototype) · [测试状态](archive/STATUS.md#14-online-测试中)
+[正式版](https://github.com/chr5122/GBARunner3-slot2patch-review/releases/tag/v1.4) 保留了本地双模式并加入 UDP 中继。无线适配器和虚拟连接线均有 NDSL 与 3DS 实机交换记录。[联机设置](ONLINE.md) · [早期原型](https://github.com/chr5122/GBARunner3-slot2patch-review/releases/tag/v1.4-online-prototype)
+
+## 1.5 双内核与存档
+
+- 单个程序根据启动参数和 Slot-2 卡带选择内核。卡带没有匹配的汉化补丁时可直接运行原版。
+- 卡带 Flash 等待期间继续响应音频中断。SD 存档采用 512 字节分块和数据同步，两条路径均跳过未变化的数据。
+- [发布说明](../RELEASE_NOTES.md) · [源码入口](ARCHITECTURE.md) · [下载](https://github.com/chr5122/GBARunner3-slot2patch-review/releases/tag/v1.5)
+
+## 独立工具
+
+[Celio Bridge 0.2.0](../celio-bridge/) 增加握手检查、数据重传和断线恢复测试。[桌面补丁工具](TOOLS.md) 用于生成卡带汉化差分。

@@ -1,5 +1,7 @@
 # 验证状态与结果
 
+> 历史记录，保留撰写时的版本与验证状态。最新使用方法见 [v1.5 首页](../../README.md)，各版下载见 [版本列表](../../releases/README.md)。
+
 ## 1.4 Online 测试中
 
 [1.4 Online 原型已作为公开测试版发布](https://github.com/chr5122/GBARunner3-slot2patch-review/releases/tag/v1.4-online-prototype)，配套 Patch／Save、UDP 中继和配置模板。发布页列有固件校验值、进房与交换的已知问题，以及实机反馈所需信息。各机型和网络组合的完整交换、对战及重连仍需继续验证。

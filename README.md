@@ -1,48 +1,68 @@
-# GBARunner3 (Unofficial Fork) v1.5 — Unified Dual-Core & Smooth Save (2026-12-16)
+# GBARunner3 v1.5 · 卡带汉化与联机 / Slot-2 & Online
 
-> Unofficial community fork of GBARunner3 for NDSL (Slot-2 GBA cartridge) and DSi / 3DS (TWiLight Menu++), combining Patch + Save cores into a single `.nds` with smooth audio-safe saving and native DS Wi-Fi local & online multiplayer.
+**[下载 v1.5 固件](https://github.com/chr5122/GBARunner3-slot2patch-review/releases/download/v1.5/GBARunner3_v1.5.nds)** · [全部附件与校验值](https://github.com/chr5122/GBARunner3-slot2patch-review/releases/tag/v1.5) · [English](#english) · [版本沿革](#版本沿革) · [开发文档](docs/README.md)
 
-## What's New in v1.5 (vs. v1.4)
+这是基于 Gericom 的 GBARunner3 和卧看微尘（Wokann）的 Slot-2 改进开发的社区分支，由 chr5122 维护。支持在 DS Lite 上用实体 GBA 卡带加载汉化补丁，也可以从 SD 卡启动游戏。兼容的游戏可通过掌机内置 Wi-Fi 面对面联机或连接公网中继。
 
-- **Single-File Unified Dual-Core `.nds` (`GBARunner3_v1.5.nds`)**:
-  - Embeds both the **Patch** and **Save** ARM9 cores with a shared binary-compatible ARM7 binary (zero runtime RAM or performance overhead — only the selected core is copied into VRAM-A at boot).
-  - **Pure automatic routing** (no shoulder-button force override):
-    - Launched with a `.gba` argument (e.g., TWiLight Menu++ ROM selection) → **Save core** (full-speed SD ROM + automatic matching Slot-2 cart save/RTC or SD `.sav`).
-    - Launched directly (`.nds`, no argument) → **Patch core** if a valid GBA cartridge is inserted in Slot-2, otherwise **Save core** (`/rom.gba`).
-  - Relocates `argc`/`argv` into `0x02000000..0x020007FF` (GBA EWRAM `.secure`, below `gbarunner9`'s `0x02040000` `.ewram`/`.ewram.bss`) so direct `.gba` launches from TWiLight Menu++ work cleanly.
-- **Optional `.patch` Support for Retail Cartridges**:
-  - Patch core now cleanly skips missing `.patch` files (`FR_NO_FILE` / `FR_NO_PATH`) and boots unpatched retail Slot-2 cartridges directly, while still failing closed on corrupt/unreadable `.patch` files.
-- **Smooth, Glitch-Free Slot-2 Flash Saving (Patch & Save Cores)**:
-  - Removed the Plan A audio mute during Flash saves.
-  - ARM9 IRQs remain masked only during the 4–6 byte Flash command sequence (`< 3 µs`); nested DS IRQs (`vm_enableNestedIrqs()`) stay enabled during Flash erase polling and byte-program waits so ARM7 DirectSound FIFO refills (`~1.2 ms` period) respond within `< 3 µs` with zero pitch-bend or crackle.
-  - Yields periodically to GBA VBlank (`slot2YieldToGbaIrqs` / `swi 0x9F`) and skips unchanged 4 KB sectors via `slot2FlashVerifyBlock`.
-- **Smooth, Dropout-Free SD `.sav` Saving (Save Core)**:
-  - Restored User-mode IRQ-enabled path (`0x10`) with 512-byte chunked User-Mode SWIs (`0x9B..0x9E`).
-  - Added `f_sync_data()` in FatFs to flush dirty sector buffers without rewriting FAT directory entries on pre-allocated `.sav` files (eliminates 30–100 ms random-write audio dropouts).
-  - Added a 512-byte EWRAM compare buffer (`sSaveVerifyBuf`) to skip writing unchanged sectors to SD.
-- **Preserves All v1.4 Wireless & Online Multiplayer Features**:
-  - `L + R + X`: Wireless Adapter (RFU) mode (green border).
-  - `L + R + Y`: Virtual Link Cable mode (cyan border).
-  - `L + R + Select`: Toggle Local / Online UDP relay (`/_gba/wifi.ini`).
+**v1.5 只需一个 `GBARunner3_v1.5.nds`。** 启动方式决定使用哪个内核。新版还改进了卡带 Flash 和 SD 存档写入，减少保存时的停顿和杂音。[完整发布说明](RELEASE_NOTES.md)
 
-## Quick Start
+## 选择启动方式
 
-- **TWiLight Menu++ (3DS / DSi / NDSL flashcart)**: Rename `GBARunner3_v1.5.nds` to `GBARunner3.nds` and place it in `/_nds/TWiLightMenu/emulators/`, then launch any `.gba` ROM directly.
-- **NDSL Slot-2 Cartridge (with or without `.patch`)**: Launch `GBARunner3_v1.5.nds` directly from any folder on your flashcart.
+| 你想做什么 | 如何启动 | 游戏和存档从哪里读取 |
+| --- | --- | --- |
+| 在 DS / DS Lite 上玩实体卡带 | 插好 Slot-2 卡带，在烧录卡菜单直接打开 `.nds` | **Patch** 读取卡带和卡带存档。有匹配补丁时加载汉化，缺少补丁时运行原版 |
+| 玩 SD 上的游戏，包括 DSi / 3DS | 在 TWiLight Menu++ 里选择 `.gba`，让菜单把路径传给运行器 | **Save** 读取 SD 上的 ROM。默认优先使用游戏代码匹配的 Slot-2 卡带存档，否则使用 SD 的 `.sav` |
+| 不插卡直接打开运行器 | 将游戏放在 SD 根目录并命名为 `rom.gba`，再打开 `.nds` | **Save** 读取 `/rom.gba` 和对应的 SD 存档 |
 
-## Verification
+> **先备份存档。** 使用 Save 内核时，插着匹配的实体卡带也可能写入卡带。需要只用 SD 存档时，请在关机状态下取出卡带后再启动。请自行准备 BIOS、游戏和补丁。
 
-- **0 cross-mode veneers** (`_from_arm` / `_from_thumb`) across all 3 ELFs (`bootstrap`, `patch` ARM9, `save` ARM9).
-- **Real-hardware verified on NDSL**: Patch mode Slot-2 cartridge saving (smooth visuals & clean audio) and Save mode direct `.gba` ROM launch + SD `.sav` saving (clean boot & zero audio dropouts).
+### 安装与汉化
 
----
+1. 将自己的 GBA BIOS 放到 `/_gba/bios.bin`。需要游戏专用配置时，从 [configs](patch/configs/) 复制相应的 JSON 到 `/_gba/configs/`。
+2. **卡带模式**可以从烧录卡任意目录启动 `.nds`。把兼容的 `.patch` 放到 `/_gba/titles/`，文件名按游戏代码和修订号对应，例如日版红宝石初版用 `AXVJ00.patch`。首次加载会生成缓存。损坏或不可读的补丁会中止加载。
+3. **TWiLight Menu++** 用户先备份原运行器，再将下载的文件改名为 `GBARunner3.nds`，放到 `/_nds/TWiLightMenu/emulators/`。从菜单选择已经准备好的 `.gba`。
 
-## v1.5 中文更新摘要
+制作卡带补丁请看 [桌面工具说明](docs/TOOLS.md) · [macOS Apple 芯片](slot2patch_tool_v2/release/slot2patch工具_mac_arm64.zip?raw=true) · [Windows x64](slot2patch_tool_v2/release/slot2patch工具_windows_x64.zip?raw=true)
 
-- **Patch + Save 单文件双核合一（`GBARunner3_v1.5.nds`）**：
-  - 同一份 `.nds` 自动路由：TWiLight Menu++ 直接点 `.gba` 启动 → 自动进 **Save 内核**（全速跑 SD ROM，插匹配实卡自动读写实卡存档，否则读写 SD `.sav`）；直接点 `.nds` 启动 → 检测到 Slot-2 实卡自动进 **Patch 内核**（有 `.patch` 挂汉化，无 `.patch` 直接玩原版卡），未插卡回退 Save 内核。
-  - 启动阶段将 `argc`/`argv` 重定位至 `0x02000000..0x020007FF`，彻底避免合并版体积增大导致 `argv[1]` 被内核清零。
-- **Slot-2 实卡丝滑无杂音存档**：取消存档静音；仅发 4–6 字节 Flash 命令时关中断（`< 3 µs`），擦写等待期间开启嵌套 DS 中断确保 DirectSound 音频 FIFO 零断流，同时周期让出 GBA VBlank 并跳过未变更 4 KB 扇区。
-- **SD 卡 `.sav` 丝滑无断音存档**：恢复用户态开中断 512 字节分块写入；新增仅落盘脏数据的 `f_sync_data()` 消除每扇区 FAT 目录项随机写卡顿，并跳过未变更 512 字节扇区。
-- **完整继承 v1.4 本地与公网联机**：`L+R+X` 无线适配器、`L+R+Y` 虚拟连线、`L+R+Select` 本地/公网切换。
-- **校验结果**：全部 3 个 ELF 跨模式 veneer 均为 **0**，NDSL 实机 Patch / Save 双模式启动与存档音画表现均已验证通过。
+## 联机
+
+| 快捷键 | 功能 | 游戏内入口 |
+| --- | --- | --- |
+| `L + R + X` | 无线适配器 RFU，绿框 | 支持无线适配器的大厅或柜台 |
+| `L + R + Y` | 虚拟连接线，青框 | 连接线交换或对战柜台 |
+| `L + R + Select` | 本地与公网切换 | 两台掌机选择相同的网络模式 |
+
+- **面对面**　两台选择相同的联机方式，再进入游戏内对应的柜台。红宝石和蓝宝石使用虚拟连接线。
+- **公网**　两台分别把 [wifi.ini.example](wifi.ini.example) 复制为 `/_gba/wifi.ini`，填写各自的热点名称和相同的中继 IPv4、UDP 端口及房间号。设置 `online=0` 可让游戏启动时不扫描热点。[联机设置与中继搭建](docs/ONLINE.md)
+- **Celio**　通过 [Celio Bridge](celio-bridge/) 接入 Celio 房间。桥接使用虚拟连接线，已有 v1.4 实机交换记录，对战仍在测试。两台 GBR3 直接联机无需额外运行这个桥接程序。
+
+## 版本沿革
+
+| 版本 | 主要变化 | 下载与记录 |
+| --- | --- | --- |
+| **1.5** | 单文件自动选择 Patch / Save，改进卡带和 SD 存档 | [正式版](https://github.com/chr5122/GBARunner3-slot2patch-review/releases/tag/v1.5) |
+| 1.4 | 内置 Wi-Fi 接入公网 UDP 中继，保留本地双模 | [正式版](https://github.com/chr5122/GBARunner3-slot2patch-review/releases/tag/v1.4) · [早期原型](https://github.com/chr5122/GBARunner3-slot2patch-review/releases/tag/v1.4-online-prototype) |
+| 1.3 | 本地无线适配器和虚拟连接线双模式 | [整合包与配置](releases/v1.3/) |
+| 1.2 | 首次接入本地无线适配器 RFU | [开发记录与校验值](docs/archive/V1_2_HISTORY.md)，公开下载并入 1.3 |
+| 1.1 | A20 音频、H1 窗口显示、SR2 软重启 | [单机版](releases/v1.1/) |
+| 1.0 | 本项目对卧看微尘 Patch / Save 基线的称呼 | [Wokann 上游](https://github.com/Wokann/GBARunner3) |
+
+[逐项改动](docs/CHANGE_INDEX.md) · [完整更新日志](CHANGELOG.md) · [架构](docs/ARCHITECTURE.md) · [编译](docs/BUILD.md) · [反馈问题](https://github.com/chr5122/GBARunner3-slot2patch-review/issues)
+
+## English
+
+This unofficial GBARunner3 fork combines Slot-2 cartridge patches, SD ROM loading and multiplayer over the console’s built-in Wi-Fi. **[Download the single v1.5 executable](https://github.com/chr5122/GBARunner3-slot2patch-review/releases/download/v1.5/GBARunner3_v1.5.nds)** or [get the source, checksums and relay](https://github.com/chr5122/GBARunner3-slot2patch-review/releases/tag/v1.5).
+
+Back up your saves and supply your own GBA BIOS at `/_gba/bios.bin`. Copy any required [game profiles](save/configs/) to `/_gba/configs/`.
+
+- **Retail cartridge on DS / DS Lite** — Launch the `.nds` directly with a valid Slot-2 cartridge inserted. The Patch core uses the cartridge save. An optional `/_gba/titles/<game code><revision>.patch` applies a translation. Missing patches allow normal play. Invalid patches stop loading.
+- **SD ROM** — Back up the existing emulator, then install the file as `/_nds/TWiLightMenu/emulators/GBARunner3.nds`. Selecting a `.gba` in TWiLight Menu++ starts the Save core. By default it uses a matching cartridge save when available, otherwise an SD `.sav`. Direct launch without a cartridge uses `/rom.gba`.
+- **Multiplayer** — Use `L + R + X` for Wireless Adapter, `L + R + Y` for Virtual Link Cable and `L + R + Select` for Local / Online. For online play, copy [the template](wifi.ini.example) to `/_gba/wifi.ini` and use the same relay IPv4, port and room on both consoles. See [relay setup](docs/ONLINE.md#english) and the optional [Celio bridge](celio-bridge/).
+
+See the [v1.5 technical notes](RELEASE_NOTES.md) for the boot and save changes and their hardware test scope.
+
+## 致谢 / Credits
+
+[Gericom / GBARunner3](https://github.com/Gericom/GBARunner3) · [卧看微尘 Wokann / Slot-2](https://github.com/Wokann/GBARunner3) · [PatchToolForGbaR3](https://github.com/Wokann/PatchToolForGbaR3) · [BlocksDS DSWifi / MIT](patch/code/core/arm7/source/Wireless/LICENSE_DSWIFI.txt) · [来源和授权说明 / Notices](NOTICE.md)
+
+感谢 Coltin 协助 Celio 与 GB-Link 实机交换测试。Thanks to Coltin for testing trades with physical GB-Link hardware.
