@@ -1,3 +1,33 @@
+# GBARunner3 (Unofficial Fork) — v1.5 Release Changelog (2026-12-16)
+
+Built from isolated source tree `work/exp-v1.4.2-unified-20261216/` (locked `v1.3` / `v1.4` archives and `work/exp-routeAB-r7j-20261206/` untouched).
+
+## Release Binary
+
+- `GBARunner3_v1.5_20261216.nds`
+  - Size: `398848` bytes
+  - SHA-256: `0dab4707279690bd94de4bb368fd405fa2cc361dcc0bad8d27d80b812db77f39`
+  - Cross-mode veneers: **0** (`bootstrap`, `patch` ARM9, `save` ARM9)
+
+## Changes Since v1.4 (2026-12-06)
+
+1. **Unified Dual-Core Single `.nds` Bootstrap**
+   - Embedded both Patch and Save ARM9 cores with Patch's shared binary-compatible ARM7.
+   - Pure automatic routing (no shoulder-button force override): `argc > 1` (`.gba` argument) → Save core; direct `.nds` launch → Patch core when valid Slot-2 GBA cart is present, else Save core (`/rom.gba`).
+   - Relocated `argc`/`argv` into `0x02000000..0x020007FF` (GBA EWRAM `.secure` region, below `gbarunner9`'s `0x02040000` `.ewram`/`.ewram.bss`) so TWiLight Menu++ direct `.gba` launches never lose `argv[1]`.
+2. **Optional `.patch` Support in Patch Core**
+   - Missing `.patch` (`FR_NO_FILE` / `FR_NO_PATH`) cleanly boots unpatched retail Slot-2 cartridges; corrupt/unreadable `.patch` still fails closed.
+3. **Smooth Slot-2 Flash Saving (Patch & Save Cores)**
+   - Removed Plan A audio mute during Flash saves.
+   - Added `slot2YieldToGbaIrqs` (`swi 0x9F`) yielding every ~1 ms during erase polling and every 64 programmed bytes, plus unchanged 4 KB sector skipping (`slot2FlashVerifyBlock`).
+   - Enabled `vm_enableNestedIrqs()` during `slot2FlashEraseSector` polling (paired around `slot2YieldToGbaIrqs()`) and `slot2FlashProgramByte` wait loops so `emu_arm7Irq` (`dma_dmaSound`) responds within `< 3 µs`, eliminating DirectSound FIFO starvation pitch-bend/crackle.
+4. **Smooth SD `.sav` Saving (Save Core)**
+   - Restored User-mode IRQ-enabled path (`0x10`) with 512-byte chunked User-Mode SWIs (`0x9B..0x9E`).
+   - Added `f_sync_data()` in FatFs to flush dirty data buffers without rewriting FAT directory entries on pre-allocated `.sav` files, eliminating 30–100 ms random-write audio dropouts.
+   - Added 512-byte EWRAM compare buffer (`sSaveVerifyBuf`) in `sav_writeSaveBlockToFile()` to skip unchanged sectors.
+
+---
+
 # GBARunner3 无线联机与单机体验总更新日志（CHANGELOG）
 
 基线：GitHub 公开仓库 [`chr5122/GBARunner3-slot2patch-review`](https://github.com/chr5122/GBARunner3-slot2patch-review) 的 `A20 音频 + H1 画面/窗口 DMA + SR2 软重启` 单机基线。以下所有更新均完整保留 A20 音频与单机基线改动。

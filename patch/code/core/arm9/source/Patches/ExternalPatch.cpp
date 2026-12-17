@@ -446,6 +446,7 @@ bool ExternalPatch::TryLoad(const GbaHeader& header)
     }
     mIndexCount = 0;
     mFailedBlockCount = 0;
+    mNotFound = false;
 
     char patchPath[64];
     mini_snprintf(patchPath, sizeof(patchPath), GAME_PATCH_FILE_PATH_FORMAT,
@@ -456,8 +457,10 @@ bool ExternalPatch::TryLoad(const GbaHeader& header)
         header.softwareVersion);
 
     memset(&gExternalPatchFile, 0, sizeof(gExternalPatchFile));
-    if (f_open(&gExternalPatchFile, patchPath, FA_OPEN_EXISTING | FA_READ) != FR_OK)
+    FRESULT openRes = f_open(&gExternalPatchFile, patchPath, FA_OPEN_EXISTING | FA_READ);
+    if (openRes != FR_OK)
     {
+        mNotFound = (openRes == FR_NO_FILE || openRes == FR_NO_PATH);
         gLogger->Log(LogLevel::Debug, "No external patch found: %s\n", patchPath);
         return false;
     }

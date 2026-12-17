@@ -16,6 +16,16 @@ arm_func sav_swiHandler
         beq sav_swiFlushSaveFile
     cmp r13, #0x9A
         beq sav_swiReadSaveBlockFromFile
+    cmp r13, #0x9B
+        beq sav_swiWriteSaveBlockToFile
+    cmp r13, #0x9C
+        beq sav_swiFillSaveBlockToFile
+    cmp r13, #0x9D
+        beq sav_swiWriteFlashByte1MToFile
+    cmp r13, #0x9E
+        beq sav_swiResetLastFlashSector
+    cmp r13, #0x9F
+        beq sav_swiReturnToSysMode
     adr r12, (sav_swiTable - (0x80 * 4))
     ldr r12, [r12, r13, lsl #2]
     msr cpsr_c, #0x9F
@@ -25,9 +35,23 @@ arm_func sav_swiHandler
     bl jit_ensureBlockJitted
 #endif
     pop {r0-r3,r12}
-    // Flash callbacks may access the runner's own EWRAM bookkeeping.
+    // Only Slot-2 cartridge mode needs privileged system mode (IRQs masked).
+    // In SD card mode, run Flash/EEPROM callbacks in user mode (IRQs enabled)
+    // so GBA VBlank and audio DMA IRQs keep firing smoothly during SD I/O.
+    push {r11}
+    ldr r11,= g_useSlot2Save
+    ldrb r11, [r11]
+    cmp r11, #0
+    beq 1f
+    pop {r11}
     blx r12
     msr cpsr_c, #0x10
+    pop {lr}
+    bx lr
+1:
+    pop {r11}
+    msr cpsr_c, #0x10
+    blx r12
     pop {lr}
     bx lr
 
@@ -68,6 +92,50 @@ arm_func sav_swiReadSaveBlockFromFile
     push {lr}
     adr lr, returnFromSwi
     b sav_readSaveBlockFromFile
+
+arm_func sav_swiWriteSaveBlockToFile
+    msr cpsr_c, #0x9F
+    push {lr}
+    adr lr, returnFromSwi
+    b sav_writeSaveBlockToFile
+
+arm_func sav_swiFillSaveBlockToFile
+    msr cpsr_c, #0x9F
+    push {lr}
+    adr lr, returnFromSwi
+    b sav_fillSaveBlockToFile
+
+arm_func sav_swiWriteFlashByte1MToFile
+    msr cpsr_c, #0x9F
+    push {lr}
+    adr lr, returnFromSwi
+    b sav_writeFlashByte1MToFile
+
+arm_func sav_swiResetLastFlashSector
+    msr cpsr_c, #0x9F
+    push {lr}
+    adr lr, returnFromSwi
+    b sav_resetLastFlashSector
+
+// Temporarily drops from System mode (0x9F, IRQs masked) to User mode (0x10,
+// IRQs enabled) during Slot-2 Flash erase/program waits so GBA VBlank & audio
+// IRQs execute normally, then traps back to System mode via Thumb SWI 0x9F.
+arm_func slot2YieldToGbaIrqs
+    push {r0-r3, r10, r11, r12, lr}
+    bl emu_updateIrqs
+    adr r0, (1f + 1)
+    msr cpsr_c, #0x10
+    bx r0
+.thumb
+1:
+    nop
+    nop
+    swi 0x9F
+.arm
+
+arm_func sav_swiReturnToSysMode
+    msr cpsr_c, #0x9F
+    pop {r0-r3, r10, r11, r12, pc}
 
 returnFromSwi:
     pop {lr}
@@ -129,4 +197,20 @@ thumb_func sav_flushSaveFileFromUserMode
 
 thumb_func sav_readSaveBlockFromFileFromUserMode
     swi 0x9A
+    bx lr
+
+thumb_func sav_writeSaveBlockToFileFromUserMode
+    swi 0x9B
+    bx lr
+
+thumb_func sav_fillSaveBlockToFileFromUserMode
+    swi 0x9C
+    bx lr
+
+thumb_func sav_writeFlashByte1MToFileFromUserMode
+    swi 0x9D
+    bx lr
+
+thumb_func sav_resetLastFlashSectorFromUserMode
+    swi 0x9E
     bx lr

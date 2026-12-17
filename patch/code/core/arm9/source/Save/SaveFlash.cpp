@@ -128,20 +128,22 @@ static u16 programFlashSector(u16 secNo, const u8* src)
 {
     if (g_useSlot2Save)
     {
-        slot2AudioMuteBegin();
+        u32 saveAddress = (u32)secNo << 12;
+        // Skip unchanged 4 KB sectors to speed up saving and reduce Flash wear.
+        if (slot2FlashVerifyBlock(saveAddress, src, 1 << 12) == 0)
+            return 0;
+
         u16 res = 0;
         // Some games program without erasing first. Erase the sector here so
         // programming can succeed (flash can only clear bits, not set them).
-        // slot2FlashEraseSector expects a byte address, not a sector number.
-        if (slot2FlashEraseSector((u32)secNo << 12))
+        if (slot2FlashEraseSector(saveAddress))
         {
             res = 0x8000;
         }
         else
         {
-            u32 saveAddress = secNo << 12;
-            // Interrupts stay masked for the whole sector program loop (toggling
-            // them around slot2 accesses causes audible pops).
+            // Yield to GBA VBlank/audio IRQs every 64 bytes (~1ms) so BGM
+            // continues playing smoothly without muting or stuttering.
             for (u32 i = 0; i < (1 << 12); ++i)
             {
                 if (slot2FlashProgramByte(saveAddress++, *src++))
@@ -149,9 +151,10 @@ static u16 programFlashSector(u16 secNo, const u8* src)
                     res = 0x8000;
                     break;
                 }
+                if ((i & 63) == 63)
+                    slot2YieldToGbaIrqs();
             }
         }
-        slot2AudioMuteEnd();
         return res;
     }
     for (u32 i = 0; i < (1 << 12); ++i)

@@ -100,6 +100,7 @@ public:
     bool ApplyRomBlockPatches(u32 romBlock, void* cacheBlock);
     bool IsBlockPatched(u32 romBlock) const;
     bool IsLoaded() const { return mLoaded; }
+    bool WasNotFound() const { return mNotFound; }
     u32 GetFailedBlockCount() const { return mFailedBlockCount; }
     u32 GetBlockCount() const { return mIndexCount; }
     int FindBlockIndex(u32 romBlock) const;
@@ -115,6 +116,7 @@ private:
     u32 ComputeRomSourceHash();
 
     bool            mLoaded = false;
+    bool            mNotFound = false;
     u32             mIndexCount = 0;
     u32             mFailedBlockCount = 0;
     u32             mRomSize = 0;

@@ -39,8 +39,6 @@ struct flash_patchinfo_t
 
 static flash_patchinfo_t sPatchInfo;
 static flash_v120_type sFlashType;
-[[gnu::section(".ewram.bss")]]
-static u32 sLastFlashSector = 0xFFFFFFFF;
 static const u16 sMaxTime[] = { 0xA, 0xFFBD, 0xC2, 0xA, 0xFFBD, 0xC2, 0x28, 0xFFBD, 0xC2, 0xC8, 0xFFBD, 0xC2 };
 
 static void readFlash(u16 secNo, u32 offset, u8* dst, u32 size)
@@ -51,9 +49,20 @@ static void readFlash(u16 secNo, u32 offset, u8* dst, u32 size)
         slot2FlashReadBlock(saveAddress, dst, size);
         return;
     }
-    // The guest ReadFlash ABI has no error result. Return erased data on failure.
-    if (!sav_readSaveBlockFromFile(saveAddress, dst, size))
-        memset(dst, SAVE_DATA_FILL, size);
+    // Chunked SWI reads in user mode let GBA VBlank/audio IRQs fire every 512 B.
+    u32 pos = 0;
+    while (pos < size)
+    {
+        u32 chunk = size - pos;
+        if (chunk > 512)
+            chunk = 512;
+        if (!sav_readSaveBlockFromFileFromUserMode(saveAddress + pos, dst + pos, chunk))
+        {
+            memset(dst + pos, SAVE_DATA_FILL, size - pos);
+            return;
+        }
+        pos += chunk;
+    }
 }
 
 static u32 verifyFlash(u16 secNo, const u8* src, u32 size)
@@ -70,7 +79,7 @@ static u32 verifyFlash(u16 secNo, const u8* src, u32 size)
         u32 chunk = size - offset;
         if (chunk > sizeof(buf))
             chunk = sizeof(buf);
-        if (!sav_readSaveBlockFromFile(saveAddress + offset, buf, chunk))
+        if (!sav_readSaveBlockFromFileFromUserMode(saveAddress + offset, buf, chunk))
             return 0x0E000000 + saveAddress + offset;
         for (u32 i = 0; i < chunk; ++i)
         {
@@ -94,10 +103,10 @@ static u16 eraseFlashChip()
         // Slot2 mode: write only to the cartridge, nothing is backed up to the SD card.
         return slot2FlashEraseChip() ? 0x8000 : 0;
     }
-    sLastFlashSector = 0xFFFFFFFF;
-    for (u32 i = 0; i < sizeof(gSaveData); ++i)
+    sav_resetLastFlashSectorFromUserMode();
+    for (u32 i = 0; i < sizeof(gSaveData); i += 512)
     {
-        sav_writeSaveByteToFileFromUserMode(i, 0xFF);
+        sav_fillSaveBlockToFileFromUserMode(i, 0xFF, 512);
     }
     sav_flushSaveFileFromUserMode();
     return 0;
@@ -110,10 +119,11 @@ static u16 eraseFlashSector(u16 secNo)
         // slot2FlashEraseSector expects a byte address, not a sector number.
         return slot2FlashEraseSector((u32)secNo << 12) ? 0x8000 : 0;
     }
-    sLastFlashSector = 0xFFFFFFFF;
-    for (u32 i = 0; i < (1 << 12); ++i)
+    sav_resetLastFlashSectorFromUserMode();
+    u32 base = (u32)secNo << 12;
+    for (u32 i = 0; i < (1 << 12); i += 512)
     {
-        sav_writeSaveByteToFileFromUserMode((secNo << 12) + i, 0xFF);
+        sav_fillSaveBlockToFileFromUserMode(base + i, 0xFF, 512);
     }
     sav_flushSaveFileFromUserMode();
     return 0;
@@ -123,20 +133,22 @@ static u16 programFlashSector(u16 secNo, const u8* src)
 {
     if (g_useSlot2Save)
     {
-        slot2AudioMuteBegin();
+        u32 saveAddress = (u32)secNo << 12;
+        // Skip unchanged 4 KB sectors to speed up saving and reduce Flash wear.
+        if (slot2FlashVerifyBlock(saveAddress, src, 1 << 12) == 0)
+            return 0;
+
         u16 res = 0;
         // Some games program without erasing first. Erase the sector here so
         // programming can succeed (flash can only clear bits, not set them).
-        // slot2FlashEraseSector expects a byte address, not a sector number.
-        if (slot2FlashEraseSector((u32)secNo << 12))
+        if (slot2FlashEraseSector(saveAddress))
         {
             res = 0x8000;
         }
         else
         {
-            u32 saveAddress = secNo << 12;
-            // Interrupts stay masked for the whole sector program loop (toggling
-            // them around slot2 accesses causes audible pops).
+            // Yield to GBA VBlank/audio IRQs every 64 bytes (~1ms) so BGM
+            // continues playing smoothly without muting or stuttering.
             for (u32 i = 0; i < (1 << 12); ++i)
             {
                 if (slot2FlashProgramByte(saveAddress++, *src++))
@@ -144,14 +156,16 @@ static u16 programFlashSector(u16 secNo, const u8* src)
                     res = 0x8000;
                     break;
                 }
+                if ((i & 63) == 63)
+                    slot2YieldToGbaIrqs();
             }
         }
-        slot2AudioMuteEnd();
         return res;
     }
-    for (u32 i = 0; i < (1 << 12); ++i)
+    u32 base = (u32)secNo << 12;
+    for (u32 i = 0; i < (1 << 12); i += 512)
     {
-        sav_writeSaveByteToFileFromUserMode((secNo << 12) + i, *src++);
+        sav_writeSaveBlockToFileFromUserMode(base + i, src + i, 512);
     }
     sav_flushSaveFileFromUserMode();
     return 0;
@@ -164,22 +178,7 @@ static u16 programFlashByte1M(u16 secNo, u32 offset, u8 data)
         u32 result = slot2FlashProgramByte((secNo << 12) + offset, data);
         return result ? 0x8000 : 0;
     }
-    sav_writeSaveByteToFileFromUserMode((secNo << 12) + offset, data);
-    // Flush once per sector instead of once per byte: per-byte f_sync is far
-    // too slow for 1M flash (games time out and report a save failure). The
-    // data is still in the FatFs buffer, so verify reads it back correctly.
-    // Japanese FireRed/LeafGreen commit a trade by programming the signature
-    // byte separately, after both games are ready. Persist that final buffer.
-    const bool commitsFireRedTrade = offset == 0xff8 && data == 0x25 &&
-        (gRomHeader.gameCode == GAMECODE("BPRJ") || gRomHeader.gameCode == GAMECODE("BPGJ") ||
-         gRomHeader.gameCode == GAMECODE("BPEJ") || gRomHeader.gameCode == GAMECODE("BPEE") ||
-         gRomHeader.gameCode == GAMECODE("BPRE") || gRomHeader.gameCode == GAMECODE("BPGE")) &&
-        gRomHeader.softwareVersion == 0;
-    if (sLastFlashSector != secNo || commitsFireRedTrade)
-    {
-        sav_flushSaveFileFromUserMode();
-        sLastFlashSector = secNo;
-    }
+    sav_writeFlashByte1MToFileFromUserMode(secNo, offset, data);
     return 0;
 }
 

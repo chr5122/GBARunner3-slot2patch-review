@@ -4077,6 +4077,27 @@ FRESULT f_sync (
 	LEAVE_FF(fs, res);
 }
 
+FRESULT f_sync_data (
+	FIL* fp		/* Pointer to the file object */
+)
+{
+	FRESULT res;
+	FATFS *fs;
+
+	res = validate(&fp->obj, &fs);
+	if (res == FR_OK) {
+#if !FF_FS_TINY
+		if (fp->flag & FA_DIRTY) {
+			if (disk_write(fs->pdrv, fp->buf, fp->sect, 1) != RES_OK) LEAVE_FF(fs, FR_DISK_ERR);
+			fp->flag &= (BYTE)~FA_DIRTY;
+		}
+#endif
+		fp->flag &= (BYTE)~FA_MODIFIED;
+	}
+
+	LEAVE_FF(fs, res);
+}
+
 #endif /* !FF_FS_READONLY */
 
 

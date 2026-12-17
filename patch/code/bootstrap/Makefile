@@ -33,7 +33,9 @@ all: checkcorearm9 checkarm7 checkarm9 $(TARGET).nds
 #---------------------------------------------------------------------------------
 checkcorearm9:
 	$(MAKE) -C ../core/arm9
-	cp ../core/arm9/arm9.bin arm9/data/gbarunner9.bin
+	rm -f arm9/data/gbarunner9.bin arm9/build/gbarunner9.bin.o arm9/build/gbarunner9_bin.h arm9/build/main.o
+	cp ../core/arm9/arm9.bin arm9/data/gbarunner9_patch.bin
+	cp ../../../save/code/core/arm9/arm9.bin arm9/data/gbarunner9_save.bin
 
 #---------------------------------------------------------------------------------
 checkarm7:

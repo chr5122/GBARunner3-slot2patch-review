@@ -312,7 +312,6 @@ extern "C" __attribute__((section(".ewram"))) u32 slot2FlashEraseChip(void)
 
 extern "C" __attribute__((section(".ewram"))) u32 slot2FlashEraseSector(u32 sectorAddr)
 {
-    slot2AudioMuteBegin();
     bool needBank1 = sectorAddr >= 0x10000;
     slot2FlashSetBank(needBank1);
     u32 bankAddr = sectorAddr & 0xFFFF;
@@ -323,9 +322,27 @@ extern "C" __attribute__((section(".ewram"))) u32 slot2FlashEraseSector(u32 sect
     *(vu8*)0x0A005555 = 0xAA;
     *(vu8*)0x0A002AAA = 0x55;
     *sector = 0x30;
-    // Sector erase typically 0.5-1s. Interrupts stay masked during the wait.
+    // Sector erase typically takes 50-100ms asynchronously inside the Flash
+    // chip. Enable nested DS IRQs during polling so ARM7 DirectSound FIFO
+    // refills (emu_arm7Irq -> dma_dmaSound, ~1.2ms period) respond in <3us
+    // with zero audio pitch-bend or crackle, while still yielding to GBA
+    // VBlank/audio IRQs every ~1ms.
     u32 timeout = 400000;
-    while (*sector != 0xFF && timeout > 0) { --timeout; slot2Delay(); }
+    u32 pollCount = 0;
+    vm_enableNestedIrqs();
+    while (*sector != 0xFF && timeout > 0)
+    {
+        --timeout;
+        slot2Delay();
+        if (++pollCount >= 400)
+        {
+            pollCount = 0;
+            vm_disableNestedIrqs();
+            slot2YieldToGbaIrqs();
+            vm_enableNestedIrqs();
+        }
+    }
+    vm_disableNestedIrqs();
     u32 res = 0;
     if (*sector != 0xFF)
     {
@@ -333,7 +350,6 @@ extern "C" __attribute__((section(".ewram"))) u32 slot2FlashEraseSector(u32 sect
         *(vu8*)0x0A005555 = 0xF0; slot2Delay();
         res = 0x8000;
     }
-    slot2AudioMuteEnd();
     return res;
 }
 
@@ -410,9 +426,12 @@ extern "C" __attribute__((section(".ewram"))) u32 slot2FlashProgramByte(u32 save
     *(vu8*)0x0A002AAA = 0x55;
     *(vu8*)0x0A005555 = 0xA0;
     *ptr = data;
-    // Byte programming is ~10us. Interrupts stay masked (no per-byte toggling).
+    // Enable nested DS IRQs during byte program wait (~20-50us) so ARM7
+    // DirectSound FIFO refills never starve across 64-byte bursts.
     u32 timeout = 20000;
+    vm_enableNestedIrqs();
     while (*ptr != data && timeout > 0) { --timeout; slot2Delay(); }
+    vm_disableNestedIrqs();
     if (*ptr != data)
     {
         // Reset the chip back to read mode, like the official SDK does on timeout.

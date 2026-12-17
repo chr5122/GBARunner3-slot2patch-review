@@ -56,6 +56,7 @@ bool slot2SramVerify(const u8* src, const u8* tgt, u32 size);
 
 void slot2AudioMuteBegin(void);
 void slot2AudioMuteEnd(void);
+void slot2YieldToGbaIrqs(void);
 
 void slot2Log(const char* msg, u32 v0, u32 v1);
 void slot2LogFlush(void);

@@ -1,126 +1,48 @@
-# GBARunner3 v1.4 — Native DS Wi-Fi Local & Online Multiplayer
+# GBARunner3 (Unofficial Fork) v1.5 — Unified Dual-Core & Smooth Save (2026-12-16)
 
-[中文说明](#中文说明) | [English](#english)
+> Unofficial community fork of GBARunner3 for NDSL (Slot-2 GBA cartridge) and DSi / 3DS (TWiLight Menu++), combining Patch + Save cores into a single `.nds` with smooth audio-safe saving and native DS Wi-Fi local & online multiplayer.
 
----
+## What's New in v1.5 (vs. v1.4)
 
-<a id="english"></a>
-## English
+- **Single-File Unified Dual-Core `.nds` (`GBARunner3_v1.5.nds`)**:
+  - Embeds both the **Patch** and **Save** ARM9 cores with a shared binary-compatible ARM7 binary (zero runtime RAM or performance overhead — only the selected core is copied into VRAM-A at boot).
+  - **Pure automatic routing** (no shoulder-button force override):
+    - Launched with a `.gba` argument (e.g., TWiLight Menu++ ROM selection) → **Save core** (full-speed SD ROM + automatic matching Slot-2 cart save/RTC or SD `.sav`).
+    - Launched directly (`.nds`, no argument) → **Patch core** if a valid GBA cartridge is inserted in Slot-2, otherwise **Save core** (`/rom.gba`).
+  - Relocates `argc`/`argv` into `0x02000000..0x020007FF` (GBA EWRAM `.secure`, below `gbarunner9`'s `0x02040000` `.ewram`/`.ewram.bss`) so direct `.gba` launches from TWiLight Menu++ work cleanly.
+- **Optional `.patch` Support for Retail Cartridges**:
+  - Patch core now cleanly skips missing `.patch` files (`FR_NO_FILE` / `FR_NO_PATH`) and boots unpatched retail Slot-2 cartridges directly, while still failing closed on corrupt/unreadable `.patch` files.
+- **Smooth, Glitch-Free Slot-2 Flash Saving (Patch & Save Cores)**:
+  - Removed the Plan A audio mute during Flash saves.
+  - ARM9 IRQs remain masked only during the 4–6 byte Flash command sequence (`< 3 µs`); nested DS IRQs (`vm_enableNestedIrqs()`) stay enabled during Flash erase polling and byte-program waits so ARM7 DirectSound FIFO refills (`~1.2 ms` period) respond within `< 3 µs` with zero pitch-bend or crackle.
+  - Yields periodically to GBA VBlank (`slot2YieldToGbaIrqs` / `swi 0x9F`) and skips unchanged 4 KB sectors via `slot2FlashVerifyBlock`.
+- **Smooth, Dropout-Free SD `.sav` Saving (Save Core)**:
+  - Restored User-mode IRQ-enabled path (`0x10`) with 512-byte chunked User-Mode SWIs (`0x9B..0x9E`).
+  - Added `f_sync_data()` in FatFs to flush dirty sector buffers without rewriting FAT directory entries on pre-allocated `.sav` files (eliminates 30–100 ms random-write audio dropouts).
+  - Added a 512-byte EWRAM compare buffer (`sSaveVerifyBuf`) to skip writing unchanged sectors to SD.
+- **Preserves All v1.4 Wireless & Online Multiplayer Features**:
+  - `L + R + X`: Wireless Adapter (RFU) mode (green border).
+  - `L + R + Y`: Virtual Link Cable mode (cyan border).
+  - `L + R + Select`: Toggle Local / Online UDP relay (`/_gba/wifi.ini`).
 
-Built on Gericom's **GBARunner3** and Wokann's Patch / Save baseline, **v1.4** adds **native DS Wi-Fi online multiplayer over a public UDP relay** while keeping **zero-hardware local DS-to-DS multiplayer** (`v1.3`) intact.
+## Quick Start
 
-No ESP32, no PC bridge, no cables — just a Nintendo DS Lite (Slot-2 cartridge or flashcart) or 3DS (TWiLight Menu++) connected directly to a 2.4 GHz open/WEP phone hotspot.
+- **TWiLight Menu++ (3DS / DSi / NDSL flashcart)**: Rename `GBARunner3_v1.5.nds` to `GBARunner3.nds` and place it in `/_nds/TWiLightMenu/emulators/`, then launch any `.gba` ROM directly.
+- **NDSL Slot-2 Cartridge (with or without `.patch`)**: Launch `GBARunner3_v1.5.nds` directly from any folder on your flashcart.
 
-### Highlights
-- **Zero External Hardware**: Runs native DS Wi-Fi + IP/UDP directly inside GBARunner3 ARM7/ARM9.
-- **Dual Link Modes**:
-  - `L + R + X`: **GBA Wireless Adapter (RFU)** (Union Room / Emerald / FireRed / LeafGreen).
-  - `L + R + Y`: **Virtual Link Cable** (Cable Club trades & battles across Gen 3 Ruby / Sapphire / Emerald / FireRed / LeafGreen).
-- **Online & Local Seamless Toggle**:
-  - `L + R + Select`: Toggle between **Online UDP Relay** and **Local Face-to-Face DS Wi-Fi** (blue border confirms local mode).
-- **Single-Player Baseline Preserved**: A20 audio, H1 display/window DMA fixes, soft reset (`A + B + Start + Select`), and 3-state Slot-2 RTC fallback.
+## Verification
 
-### Release Files
-- `GBARunner3_slot2patch1.4.nds`: NDSL / Slot-2 cartridge Patch build.
-- `GBARunner3_v1.4_save.nds`: 3DS / TWiLight Menu++ / SD Save build.
-- `gbr3_relay.py`: Zero-dependency Python 3 UDP relay server (self-host on any VPS).
-- `wifi.ini.example`: Example SD card config (`/_gba/wifi.ini`).
-- `GBARunner3-v1.4-source.tar.gz`: Clean Patch & Save source trees + relay script.
-- `CHANGELOG.md`, `RELEASE_NOTES.md`, `SHA256SUMS.txt`.
-
-> This repository/release does **not** include any game ROMs, BIOS files, saves, or translation patches. Please back up your saves before testing.
-
-### Quick Start Without Translation Patches (Retail ROMs / Carts)
-- **Use the Save build (`GBARunner3_v1.4_save.nds`)**, **not** the `slot2patch` build (`slot2patch` intentionally halts if no matching `.patch` file exists in `/_gba/titles/`).
-- Rename `GBARunner3_v1.4_save.nds` to `GBARunner3.nds` and place it in `/_nds/TWiLightMenu/emulators/` on your SD card, then launch your unmodified `.gba` ROM directly from TWiLight Menu++ (3DS, DSi, or DS Lite flashcart).
-- **Using a real Slot-2 GBA cartridge on DS Lite?** Keep a matching unmodified `.gba` ROM on the SD card, insert your retail cartridge into Slot-2, and launch via the Save build — it automatically detects the matching Game ID and reads/writes your **real cartridge save and RTC** directly.
-
-### Online Setup (`/_gba/wifi.ini`)
-Copy `wifi.ini.example` to `/_gba/wifi.ini` on your SD card (pure ASCII only, no non-ASCII comments):
-
-```ini
-online=1
-ssid=YourHotspotName
-server=YOUR_RELAY_IP
-port=37373
-room=1234
-```
-
-- Set `online=0` for normal single-player play (no Wi-Fi scan on boot); press `L + R + Select` anytime to switch into online mode.
-- **Hotspot note**: DS Lite hardware only supports 2.4 GHz open (no password) or WEP Wi-Fi networks.
-- **Connection status border colors**: **Magenta** (scanning SSID) → **Orange** (auth/assoc) → **Yellow** (DHCP/ARP) → **White** (relay handshake) → **Green / Cyan** (ready, fades out automatically after 4 s).
-
-### Self-Hosting the UDP Relay
-Run `gbr3_relay.py` on any machine with a public IPv4 address (open UDP port `37373`):
-
-```bash
-python3 gbr3_relay.py --host 0.0.0.0 --port 37373 -v
-```
-
-Quick self-test from another machine:
-
-```bash
-python3 gbr3_relay.py --test YOUR_RELAY_IP --port 37373 --room 1234
-```
-
-### Verification Scope
-Verified on real hardware (NDSL Slot-2 Patch + 3DS Save over phone hotspots + public UDP relay):
-- Online Wireless Adapter (`L + R + X`) Union Room entry & Pokémon trade.
-- Online Virtual Link Cable (`L + R + Y`) 4 consecutive Pokémon trades (0 failures) and smooth movement.
-- Local face-to-face mode (`online=0` / `L + R + Select`) regression preserved.
-
-Not every game revision, cross-language pair, or 3-state RTC edge case has been exhaustively tested on real hardware—always test on backed-up saves.
-
-### Credits & Licensing
-- **GBARunner3**: Gericom
-- **Patch / Save baseline**: Wokann (卧看微尘)
-- **DS Wi-Fi init reference**: BlocksDS DSWifi (original MIT license and author notices preserved in source)
-- All upstream copyright and license headers are preserved in the source archive.
+- **0 cross-mode veneers** (`_from_arm` / `_from_thumb`) across all 3 ELFs (`bootstrap`, `patch` ARM9, `save` ARM9).
+- **Real-hardware verified on NDSL**: Patch mode Slot-2 cartridge saving (smooth visuals & clean audio) and Save mode direct `.gba` ROM launch + SD `.sav` saving (clean boot & zero audio dropouts).
 
 ---
 
-<a id="中文说明"></a>
-## 中文说明
+## v1.5 中文更新摘要
 
-基于 Gericom 的 **GBARunner3** 与卧看微尘（Wokann）的 Patch / Save 基线，**v1.4** 在完整保留 v1.3 **本地面对面直连**的基础上，新增了 **NDSL / 3DS 原生 Wi-Fi 手机热点直连公网 UDP 远程联机**——无需 ESP32、无需电脑桥接、无需联机线。
-
-### 文件说明
-- `GBARunner3_slot2patch1.4.nds`：NDSL / Slot-2 正版卡补丁版（Patch）。
-- `GBARunner3_v1.4_save.nds`：3DS / TWiLight Menu++ / SD 存档版（Save）。
-- `gbr3_relay.py`：零依赖 Python 3 公网 UDP 中继服务端（支持一键自建）。
-- `wifi.ini.example`：SD 卡在线配置模板（复制到 `/_gba/wifi.ini` 使用）。
-- `GBARunner3-v1.4-source.tar.gz`：干净脱敏的 Patch / Save 两套源码与中继脚本。
-- 详细更新记录见 `CHANGELOG.md`，文件校验值见 `SHA256SUMS.txt`。
-
-> 本发布包**不包含**任何游戏 ROM、BIOS、存档或汉化补丁，测试前请务必备份存档。
-
-### 快捷键
-- `L + R + X`：开启 / 关闭 **无线适配器（RFU）**（绿框；红框为关闭）
-- `L + R + Y`：开启 / 关闭 **虚拟连线（Link Cable）**（青框；红框为关闭）
-- `L + R + Select`：切换 **远程在线 / 本地面对面** 模式（蓝框表示切回本地模式）
-
-### 在线联机配置（`/_gba/wifi.ini`）
-在 SD 卡根目录创建 `/_gba/wifi.ini`（仅限纯 ASCII 字符，不要写中文注释）：
-
-```ini
-online=1
-ssid=YourHotspotName
-server=YOUR_RELAY_IP
-port=37373
-room=1234
-```
-
-- 平时单机游玩可将 `online=0`（开机不扫 Wi-Fi、不亮粉框），需要远程联机时按 `L + R + Select` 切换开启。
-- NDSL 硬件仅支持 2.4 GHz 无密码（开放）或 WEP 热点。
-- 联网进度边框色：**粉**（扫描热点）→ **橙**（认证关联）→ **黄**（DHCP/ARP）→ **白**（中继握手）→ **绿 / 青**（就绪，保持 4 秒后自动熄灭）。
-
-### 自建 UDP 中继
-在任意有公网 IPv4 的服务器上放行 UDP `37373` 端口后运行：
-
-```bash
-python3 gbr3_relay.py --host 0.0.0.0 --port 37373 -v
-```
-
-### 实机验证与许可
-- 已在 **NDSL（Slot-2 Patch）+ 3DS（Save）** 实机通过手机热点 + 公网 UDP 中继验证：无线适配器远程交换、虚拟连线连续 4 次零失败交换及顺滑走动；v1.3 本地面对面模式与单机音频/画面基线完整保留。
-- 源码保留全部上游（Gericom / Wokann / BlocksDS DSWifi）原有版权及许可声明。
+- **Patch + Save 单文件双核合一（`GBARunner3_v1.5.nds`）**：
+  - 同一份 `.nds` 自动路由：TWiLight Menu++ 直接点 `.gba` 启动 → 自动进 **Save 内核**（全速跑 SD ROM，插匹配实卡自动读写实卡存档，否则读写 SD `.sav`）；直接点 `.nds` 启动 → 检测到 Slot-2 实卡自动进 **Patch 内核**（有 `.patch` 挂汉化，无 `.patch` 直接玩原版卡），未插卡回退 Save 内核。
+  - 启动阶段将 `argc`/`argv` 重定位至 `0x02000000..0x020007FF`，彻底避免合并版体积增大导致 `argv[1]` 被内核清零。
+- **Slot-2 实卡丝滑无杂音存档**：取消存档静音；仅发 4–6 字节 Flash 命令时关中断（`< 3 µs`），擦写等待期间开启嵌套 DS 中断确保 DirectSound 音频 FIFO 零断流，同时周期让出 GBA VBlank 并跳过未变更 4 KB 扇区。
+- **SD 卡 `.sav` 丝滑无断音存档**：恢复用户态开中断 512 字节分块写入；新增仅落盘脏数据的 `f_sync_data()` 消除每扇区 FAT 目录项随机写卡顿，并跳过未变更 512 字节扇区。
+- **完整继承 v1.4 本地与公网联机**：`L+R+X` 无线适配器、`L+R+Y` 虚拟连线、`L+R+Select` 本地/公网切换。
+- **校验结果**：全部 3 个 ELF 跨模式 veneer 均为 **0**，NDSL 实机 Patch / Save 双模式启动与存档音画表现均已验证通过。

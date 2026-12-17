@@ -16,6 +16,8 @@ arm_func sav_swiHandler
         beq sav_swiFlushSaveFile
     cmp r13, #0x9A
         beq sav_swiReadSaveBlockFromFile
+    cmp r13, #0x9F
+        beq sav_swiReturnToSysMode
     adr r12, (sav_swiTable - (0x80 * 4))
     ldr r12, [r12, r13, lsl #2]
     msr cpsr_c, #0x9F
@@ -85,6 +87,26 @@ arm_func sav_swiReadSaveBlockFromFile
     push {lr}
     adr lr, returnFromSwi
     b sav_readSaveBlockFromFile
+
+// Temporarily drops from System mode (0x9F, IRQs masked) to User mode (0x10,
+// IRQs enabled) during Slot-2 Flash erase/program waits so GBA VBlank & audio
+// IRQs execute normally, then traps back to System mode via Thumb SWI 0x9F.
+arm_func slot2YieldToGbaIrqs
+    push {r0-r3, r10, r11, r12, lr}
+    bl emu_updateIrqs
+    adr r0, (1f + 1)
+    msr cpsr_c, #0x10
+    bx r0
+.thumb
+1:
+    nop
+    nop
+    swi 0x9F
+.arm
+
+arm_func sav_swiReturnToSysMode
+    msr cpsr_c, #0x9F
+    pop {r0-r3, r10, r11, r12, pc}
 
 returnFromSwi:
     pop {lr}

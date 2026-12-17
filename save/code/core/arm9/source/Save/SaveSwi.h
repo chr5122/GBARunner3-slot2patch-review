@@ -31,6 +31,10 @@ extern void sav_writeSaveByte(u32 saveAddress, u8 value);
 extern u8 sav_readSaveByteFromFileFromUserMode(u32 saveAddress);
 extern bool sav_readSaveBlockFromFileFromUserMode(u32 saveAddress, u8* dst, u32 size);
 extern void sav_writeSaveByteToFileFromUserMode(u32 saveAddress, u8 data);
+extern bool sav_writeSaveBlockToFileFromUserMode(u32 saveAddress, const u8* src, u32 size);
+extern bool sav_fillSaveBlockToFileFromUserMode(u32 saveAddress, u8 fill, u32 size);
+extern void sav_writeFlashByte1MToFileFromUserMode(u16 secNo, u32 offset, u8 data);
+extern void sav_resetLastFlashSectorFromUserMode(void);
 extern void sav_flushSaveFileFromUserMode(void);
 
 #ifdef __cplusplus

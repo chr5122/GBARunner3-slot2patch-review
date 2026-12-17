@@ -25,6 +25,10 @@ extern "C" {
 u8 sav_readSaveByteFromFile(u32 offset);
 bool sav_readSaveBlockFromFile(u32 saveAddress, u8* dst, u32 size);
 void sav_writeSaveByteToFile(u32 offset, u8 data);
+bool sav_writeSaveBlockToFile(u32 saveAddress, const u8* src, u32 size);
+bool sav_fillSaveBlockToFile(u32 saveAddress, u8 fill, u32 size);
+void sav_writeFlashByte1MToFile(u16 secNo, u32 offset, u8 data);
+void sav_resetLastFlashSector(void);
 void sav_flushSaveFile(void);
 void sav_writeSaveToFile(void);
 

@@ -1,10 +1,12 @@
 #include <nds.h>
 #include <libtwl/rtos/rtosIrq.h>
 #include <libtwl/mem/memVram.h>
+#include <libtwl/mem/memExtern.h>
 #include <libtwl/ipc/ipcFifo.h>
 #include <libtwl/ipc/ipcSync.h>
 #include <libtwl/ipc/ipcFifoSystem.h>
-#include "gbarunner9_bin.h"
+#include "gbarunner9_patch_bin.h"
+#include "gbarunner9_save_bin.h"
 #include "three.h"
 #include "threeGlow.h"
 #include "splashBg.h"
@@ -26,7 +28,7 @@ static void initIpc()
 {
     // We cannot use ipc_initFifoSystem here, because it tries to initialize the
     // arm9 retrieve part as well, and assumes the rtos irq system is used.
-    
+
     ipc_clearSendFifo();
     ipc_ackFifoError();
     ipc_disableRecvFifoNotEmptyIrq();
@@ -74,6 +76,29 @@ static void loadSplashScreen()
     dmaCopy(runnerPal, (void*)0x05000220, runnerPalLen);
 }
 
+static bool hasSlot2GbaCart()
+{
+    // DSi / 3DS have no physical Slot-2 GBA cartridge slot.
+    if (isDSiMode())
+        return false;
+
+    u16 savedExmemcnt = REG_EXMEMCNT;
+    mem_setGbaCartridgeRamWait(EXMEMCNT_SLOT2_RAM_WAIT_10);
+    mem_setGbaCartridgeRomWaits(EXMEMCNT_SLOT2_ROM_WAIT1_10, EXMEMCNT_SLOT2_ROM_WAIT2_6);
+    mem_setGbaCartridgePhi(EXMEMCNT_SLOT2_PHI_LOW);
+    mem_setGbaCartridgeCpu(EXMEMCNT_SLOT2_CPU_ARM9);
+
+    // Use 32-bit reads (GBA bus is 16-bit). 0xAC..0xAF = gameCode, 0xB2 = fixed 0x96.
+    u32 wordAC = *(const volatile u32*)0x080000ACu;
+    u32 wordB0 = *(const volatile u32*)0x080000B0u;
+    REG_EXMEMCNT = savedExmemcnt;
+
+    if (wordAC == 0xFFFFFFFFu || wordAC == 0x00000000u)
+        return false;
+    u8 fixed96 = (u8)((wordB0 >> 16) & 0xFFu);
+    return fixed96 == 0x96u;
+}
+
 int main(int argc, char* argv[])
 {
     REG_IME = 0;
@@ -90,16 +115,60 @@ int main(int argc, char* argv[])
 
     loadSplashScreen();
 
+    // Dual-core routing:
+    //   Launched with a .gba argument (argc > 1, e.g. TWiLight Menu++) -> Save core
+    //   Launched directly (.nds, argc <= 1) -> Patch core if valid GBA cart in Slot-2,
+    //                                          otherwise Save core (/rom.gba).
+    bool usePatchCore;
+    if (argc > 1 && argv && argv[1] && argv[1][0] != '\0')
+    {
+        usePatchCore = false;
+    }
+    else
+    {
+        usePatchCore = hasSlot2GbaCart();
+    }
+
+    const uint8_t* coreBin  = usePatchCore ? gbarunner9_patch_bin      : gbarunner9_save_bin;
+    const size_t   coreSize = usePatchCore ? gbarunner9_patch_bin_size : gbarunner9_save_bin_size;
+
+    // Relocate argv into 0x02000000..0x020007FF (unused .secure area inside GBA
+    // EWRAM, strictly below gbarunner9's 0x02040000 .ewram/.ewram.bss). Because
+    // the unified bootstrap embeds both cores, its .bss ends past 0x02040000,
+    // so libnds's heap-allocated argv would otherwise be wiped by gbarunner9's
+    // crt0 before gbaRunnerMain reads argv[1].
+    int safeArgc = 0;
+    char** safeArgv = nullptr;
+    if (argc > 0 && argv)
+    {
+        constexpr int MAX_SAFE_ARGS = 4;
+        char** dstArgv = reinterpret_cast<char**>(0x02000000);
+        char* dstStr = reinterpret_cast<char*>(0x02000000 + MAX_SAFE_ARGS * sizeof(char*));
+        char* dstEnd = reinterpret_cast<char*>(0x02000800);
+        int count = argc < MAX_SAFE_ARGS ? argc : MAX_SAFE_ARGS;
+        for (int i = 0; i < count; ++i)
+        {
+            if (!argv[i] || dstStr >= dstEnd)
+            {
+                dstArgv[i] = nullptr;
+                continue;
+            }
+            dstArgv[i] = dstStr;
+            const char* src = argv[i];
+            while (*src && dstStr < dstEnd - 1)
+                *dstStr++ = *src++;
+            *dstStr++ = '\0';
+        }
+        safeArgc = count;
+        safeArgv = dstArgv;
+    }
+
     DC_FlushAll();
     DC_InvalidateAll();
     IC_InvalidateAll();
-    // Copy the whole core image. The staging area is 0x06800000..0x06820000
-    // (VRAM bank A) plus bank B up to the image end; the previous `- 228` trim
-    // was tuned to an older core size and silently dropped the tail of the
-    // .ewram section (save-type tables), which broke early boot.
-    dmaCopyHalfWords(3, gbarunner9_bin, (void*)0x06800000, gbarunner9_bin_size);
+    dmaCopyHalfWords(3, coreBin, (void*)0x06800000, coreSize);
 
-    ((gbarunner9_func_t)0x06800000)(argc, argv);
+    ((gbarunner9_func_t)0x06800000)(safeArgc, safeArgv);
 
     return 0;
 }

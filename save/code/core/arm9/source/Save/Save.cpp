@@ -16,8 +16,11 @@
 #include <nds/memory.h>
 #include "Save.h"
 #include "SaveSlot2.h"
+#include "GbaHeader.h"
 #include <libtwl/mem/memExtern.h>
 #include "mini-printf.h"
+
+extern GbaHeader gRomHeader;
 
 #define DEFAULT_SAVE_SIZE   (32 * 1024)
 
@@ -182,6 +185,8 @@ void sav_initializeSave(const SaveTypeInfo* saveTypeInfo, const char* savePath)
 
 [[gnu::section(".ewram.bss"), gnu::aligned(32)]]
 static u8 sSaveBlockBuf[512];
+[[gnu::section(".ewram.bss"), gnu::aligned(32)]]
+static u8 sSaveVerifyBuf[512];
 
 extern "C" bool sav_readSaveBlockFromFile(u32 saveAddress, u8* dst, u32 size)
 {
@@ -235,6 +240,9 @@ extern "C" u8 sav_readSaveByteFromFile(u32 saveAddress)
     return saveByte;
 }
 
+[[gnu::section(".ewram.bss")]]
+static u32 sLastFlashSector = 0xFFFFFFFF;
+
 extern "C" void sav_writeSaveByteToFile(u32 saveAddress, u8 data)
 {
     vm_enableNestedIrqs();
@@ -253,12 +261,116 @@ extern "C" void sav_writeSaveByteToFile(u32 saveAddress, u8 data)
     vm_disableNestedIrqs();
 }
 
+extern "C" bool sav_writeSaveBlockToFile(u32 saveAddress, const u8* src, u32 size)
+{
+    if (size == 0)
+        return true;
+
+    vm_enableNestedIrqs();
+    bool success = true;
+    if (Environment::IsIsNitroEmulator())
+    {
+        for (u32 i = 0; i < size; ++i)
+            ISNITRO_SAVE_BUFFER[saveAddress + i] = src[i];
+    }
+    else
+    {
+        u32 curAddr = saveAddress;
+        success = f_lseek(&gSaveFile, curAddr) == FR_OK && f_tell(&gSaveFile) == curAddr;
+        while (success && size > 0)
+        {
+            UINT chunk = size > sizeof(sSaveBlockBuf) ? sizeof(sSaveBlockBuf) : size;
+            UINT bytesRead = 0;
+            bool unchanged = f_read(&gSaveFile, sSaveVerifyBuf, chunk, &bytesRead) == FR_OK &&
+                bytesRead == chunk && memcmp(sSaveVerifyBuf, src, chunk) == 0;
+            if (!unchanged)
+            {
+                memcpy(sSaveBlockBuf, src, chunk);
+                UINT bytesWritten = 0;
+                success = f_lseek(&gSaveFile, curAddr) == FR_OK && f_tell(&gSaveFile) == curAddr &&
+                    f_write(&gSaveFile, sSaveBlockBuf, chunk, &bytesWritten) == FR_OK && bytesWritten == chunk;
+            }
+            if (success)
+            {
+                curAddr += chunk;
+                src += chunk;
+                size -= chunk;
+            }
+        }
+    }
+    vm_disableNestedIrqs();
+    return success;
+}
+
+extern "C" bool sav_fillSaveBlockToFile(u32 saveAddress, u8 fill, u32 size)
+{
+    if (size == 0)
+        return true;
+
+    vm_enableNestedIrqs();
+    bool success = true;
+    if (Environment::IsIsNitroEmulator())
+    {
+        for (u32 i = 0; i < size; ++i)
+            ISNITRO_SAVE_BUFFER[saveAddress + i] = fill;
+    }
+    else
+    {
+        success = f_lseek(&gSaveFile, saveAddress) == FR_OK && f_tell(&gSaveFile) == saveAddress;
+        if (success)
+        {
+            UINT fillLen = size > sizeof(sSaveBlockBuf) ? sizeof(sSaveBlockBuf) : size;
+            memset(sSaveBlockBuf, fill, fillLen);
+        }
+        while (success && size > 0)
+        {
+            UINT chunk = size > sizeof(sSaveBlockBuf) ? sizeof(sSaveBlockBuf) : size;
+            UINT bytesWritten = 0;
+            success = f_write(&gSaveFile, sSaveBlockBuf, chunk, &bytesWritten) == FR_OK && bytesWritten == chunk;
+            if (success)
+            {
+                size -= chunk;
+            }
+        }
+    }
+    vm_disableNestedIrqs();
+    return success;
+}
+
+extern "C" void sav_resetLastFlashSector(void)
+{
+    sLastFlashSector = 0xFFFFFFFF;
+}
+
+extern "C" void sav_writeFlashByte1MToFile(u16 secNo, u32 offset, u8 data)
+{
+    sav_writeSaveByteToFile(((u32)secNo << 12) + offset, data);
+    // Flush once per sector instead of once per byte: per-byte f_sync is far
+    // too slow for 1M flash (games time out and report a save failure). The
+    // data is still in the FatFs buffer, so verify reads it back correctly.
+    // Japanese FireRed/LeafGreen commit a trade by programming the signature
+    // byte separately, after both games are ready. Persist that final buffer.
+    const bool commitsFireRedTrade = offset == 0xff8 && data == 0x25 &&
+        (gRomHeader.gameCode == GAMECODE("BPRJ") || gRomHeader.gameCode == GAMECODE("BPGJ") ||
+         gRomHeader.gameCode == GAMECODE("BPEJ") || gRomHeader.gameCode == GAMECODE("BPEE") ||
+         gRomHeader.gameCode == GAMECODE("BPRE") || gRomHeader.gameCode == GAMECODE("BPGE")) &&
+        gRomHeader.softwareVersion == 0;
+    if (sLastFlashSector != secNo || commitsFireRedTrade)
+    {
+        sav_flushSaveFile();
+        sLastFlashSector = secNo;
+    }
+}
+
 extern "C" void sav_flushSaveFile(void)
 {
     vm_enableNestedIrqs();
     if (!Environment::IsIsNitroEmulator())
     {
-        f_sync(&gSaveFile);
+        // gSaveFile is pre-allocated to exact saveSize and synced at boot,
+        // so only dirty sector buffers need flushing (avoids 30-100ms FAT
+        // directory entry random-write stalls per 4 KB sector).
+        f_sync_data(&gSaveFile);
     }
     vm_disableNestedIrqs();
 }

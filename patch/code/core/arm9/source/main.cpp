@@ -211,15 +211,18 @@ static void loadGbaCart(const char* romPath)
     // patches are baked into the .pre sidecar (original blocks read from the
     // cart), and the linear region is patched in memory here.
     gExternalPatch.SetRomSize(gSlot2RomSize);
-    if (!gExternalPatch.TryLoad(gRomHeader)) x1Stop(X1_BAD_PATCH);
+    if (gExternalPatch.TryLoad(gRomHeader))
     {
-        (void)0;
         if (!gExternalPatch.ApplyLinearPatches())
         {
-            (void)0;
             // Fail closed: never run a game with partially applied patches.
             x1Stop(X1_APPLY_FAILED);
         }
+    }
+    else if (!gExternalPatch.WasNotFound())
+    {
+        // Patch file exists but is invalid/corrupt: fail closed.
+        x1Stop(X1_BAD_PATCH);
     }
     (void)0;
     HarvestMoonPatches().TryApplyPatches(gRomHeader.gameCode);
