@@ -22,9 +22,9 @@ FORCE_ORIG=0
 FRIENDLY_NAME=""
 GAME_HINT=""
 
-ORIG_SHA_BPRJ="1e4af44b0c75cc8649bfb8649dc4ae5850bf5358bd6b9cd0bf779c99f9db1486"
-ORIG_SHA_BPGJ="2957b392dc09fc8df45a660af5493368d7bd378d299862f4cc115998e9da0bf2"
-ORIG_SHA_BPEJ="33f5610b9186b4add09fef68895deb00f552b997b3d133b5a961e5123506343c"
+ORIG_SHA_BPRJ00="1e4af44b0c75cc8649bfb8649dc4ae5850bf5358bd6b9cd0bf779c99f9db1486"
+ORIG_SHA_BPGJ00="2957b392dc09fc8df45a660af5493368d7bd378d299862f4cc115998e9da0bf2"
+ORIG_SHA_BPEJ00="33f5610b9186b4add09fef68895deb00f552b997b3d133b5a961e5123506343c"
 MAX_PATCH_BLOCKS=4096
 
 usage() {
@@ -72,11 +72,11 @@ friendly_name_for_code() {
   esac
 }
 
-expected_orig_sha_for_code() {
+expected_orig_sha_for_identity() {
   case "$1" in
-    BPRJ) echo "$ORIG_SHA_BPRJ" ;;
-    BPGJ) echo "$ORIG_SHA_BPGJ" ;;
-    BPEJ) echo "$ORIG_SHA_BPEJ" ;;
+    BPRJ00) echo "$ORIG_SHA_BPRJ00" ;;
+    BPGJ00) echo "$ORIG_SHA_BPGJ00" ;;
+    BPEJ00) echo "$ORIG_SHA_BPEJ00" ;;
     *) echo "" ;;
   esac
 }
@@ -112,7 +112,7 @@ while [ $# -gt 0 ]; do
     --force-orig) FORCE_ORIG=1; shift ;;
     --skip-verify) SKIP_VERIFY=1; shift ;;
     -h|--help) usage; exit 0 ;;
-    *) die "未知参数: $1（见 --help）" ;;
+    *) die "未知参数: ${1}（见 --help）" ;;
   esac
 done
 
@@ -136,9 +136,9 @@ if len(c)!=4 or not all(32 <= ord(ch) < 127 for ch in c):
     sys.exit('原版 GameCode 非法: %r' % c)
 " "$CODE" || die "无法从原版读出合法 GameCode（偏移 0xAC）"
 
-[ "$CN_CODE" = "$CODE" ] || die "原版与汉化 GameCode 必须相同（原版 $CODE，汉化 $CN_CODE）"
+[ "$CN_CODE" = "$CODE" ] || die "原版与汉化 GameCode 必须相同（原版 ${CODE}，汉化 ${CN_CODE}）"
 if [ "$CN_VER_BYTE" != "$VER_BYTE" ]; then
-  echo "警告: 汉化版本字节 $CN_VER_BYTE ≠ 原版 $VER_BYTE；identity 仍按原版 Rev=$REV_HEX → $ID" >&2
+  echo "警告: 汉化版本字节 $CN_VER_BYTE ≠ 原版 ${VER_BYTE}；identity 仍按原版 Rev=$REV_HEX → $ID" >&2
 fi
 
 if [ -n "$GAME_HINT" ]; then
@@ -153,13 +153,13 @@ fi
 if [ -n "$FRIENDLY_NAME" ]; then GAME_NAME="$FRIENDLY_NAME"
 else GAME_NAME="$(friendly_name_for_code "$CODE")"; fi
 
-EXPECTED_ORIG="$(expected_orig_sha_for_code "$CODE")"
+EXPECTED_ORIG="$(expected_orig_sha_for_identity "$ID")"
 ORIG_SHA="$(sha256_file "$ORIG")"
 CN_SHA="$(sha256_file "$CN")"
 
 if [ -n "$EXPECTED_ORIG" ]; then
   if [ "$ORIG_SHA" != "$EXPECTED_ORIG" ]; then
-    echo "警告: 原版 SHA 与常见 No-Intro Rev0 不一致（$CODE）。" >&2
+    echo "警告: 原版 SHA 与常见 No-Intro Rev0 不一致（${ID}）。" >&2
     echo "  期望: $EXPECTED_ORIG" >&2
     echo "  实际: $ORIG_SHA" >&2
     if [ "$FORCE_ORIG" -ne 1 ]; then
@@ -168,7 +168,7 @@ if [ -n "$EXPECTED_ORIG" ]; then
     echo "已 --force-orig，继续。" >&2
   fi
 else
-  echo "提示: $CODE 不在内置 No-Intro Rev0 表中，仅校验 GameCode 一致，不强制原版 SHA。" >&2
+  echo "提示: $ID 不在内置 No-Intro Rev0 表中，仅校验 GameCode 一致，不强制原版 SHA。" >&2
   echo "  原版 SHA: $ORIG_SHA" >&2
 fi
 
@@ -182,14 +182,15 @@ mkdir -p "$STAGE/_gba/titles"
 PATCH_PATH="$STAGE/_gba/titles/${ID}.patch"
 
 echo "==> PatchTool: $TOOL"
-echo "==> identity: $ID （GameCode=$CODE Rev=$REV_HEX） → ${ID}.patch"
+echo "==> identity: $ID （GameCode=$CODE Rev=${REV_HEX}） → ${ID}.patch"
 echo "==> 游戏名: $GAME_NAME  版本: $VERSION_LABEL"
+echo "    $ $TOOL -c $ORIG $CN $PATCH_PATH"
 "$TOOL" -c "$ORIG" "$CN" "$PATCH_PATH"
 [ -f "$PATCH_PATH" ] || die "未生成补丁: $PATCH_PATH"
 rm -f "${PATCH_PATH}.json"
 
 MAGIC="$(dd if="$PATCH_PATH" bs=1 count=8 2>/dev/null || true)"
-[ "$MAGIC" = "PATCHGR3" ] || die "补丁头不是 PATCHGR3（读到: $MAGIC）"
+[ "$MAGIC" = "PATCHGR3" ] || die "补丁头不是 PATCHGR3（读到: ${MAGIC}）"
 
 PATCH_SHA="$(sha256_file "$PATCH_PATH")"
 PATCH_BYTES="$(wc -c < "$PATCH_PATH" | tr -d ' ')"
@@ -222,7 +223,7 @@ print('mismatch')
     AUTHOR_APPLY_OK=true; INDEPENDENT_OK=true
     echo "还原一致 ($MATCH): applied=$VERIFY_SHA target=$CN_SHA"
   else
-    die "还原与目标不一致（applied $VERIFY_SHA ≠ target $CN_SHA）。补丁不可用。"
+    die "还原与目标不一致（applied $VERIFY_SHA ≠ target ${CN_SHA}）。补丁不可用。"
   fi
 else
   echo "已 --skip-verify，跳过还原核对。"

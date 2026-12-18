@@ -27,11 +27,11 @@ from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 
-# 已知 No-Intro Rev0 SHA（仅当游戏码命中时硬拦／警告）
+# 已知 No-Intro Rev0 SHA（按 GameCode+Rev 匹配，仅 Rev0 硬拦／警告，避免误拦 1.1 卡带）
 ORIG_SHA = {
-    "BPRJ": "1e4af44b0c75cc8649bfb8649dc4ae5850bf5358bd6b9cd0bf779c99f9db1486",
-    "BPGJ": "2957b392dc09fc8df45a660af5493368d7bd378d299862f4cc115998e9da0bf2",
-    "BPEJ": "33f5610b9186b4add09fef68895deb00f552b997b3d133b5a961e5123506343c",
+    "BPRJ00": "1e4af44b0c75cc8649bfb8649dc4ae5850bf5358bd6b9cd0bf779c99f9db1486",
+    "BPGJ00": "2957b392dc09fc8df45a660af5493368d7bd378d299862f4cc115998e9da0bf2",
+    "BPEJ00": "33f5610b9186b4add09fef68895deb00f552b997b3d133b5a961e5123506343c",
 }
 
 MAX_PATCH_BLOCKS = 4096
@@ -169,9 +169,16 @@ def run_tool(tool: Path, args: list[str]) -> None:
     cmd = [str(tool), *args]
     log(f"    $ {' '.join(cmd)}")
     try:
-        r = subprocess.run(cmd, check=False)
+        r = subprocess.run(
+            cmd, check=False, stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            text=True, encoding="utf-8", errors="replace",
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
     except OSError as e:
         die(f"无法启动 PatchTool: {e}")
+    if r.stdout:
+        log(r.stdout.rstrip())
     if r.returncode != 0:
         die(f"PatchTool 退出码 {r.returncode}")
 
@@ -248,20 +255,20 @@ def build(
         check_game_hint(game_hint, code)
 
     game_name = friendly_name or FRIENDLY.get(code, code)
-    expected = ORIG_SHA.get(code)
+    expected = ORIG_SHA.get(identity)
     orig_sha = sha256_file(orig)
     cn_sha = sha256_file(cn)
 
     if expected:
         if orig_sha != expected:
-            log(f"警告: 原版 SHA 与常见 No-Intro Rev0 不一致（{code}）。")
+            log(f"警告: 原版 SHA 与常见 No-Intro Rev0 不一致（{identity}）。")
             log(f"  期望: {expected}")
             log(f"  实际: {orig_sha}")
             if not force_orig:
                 die("为防打错卡带补丁，已中止。确认无误请加 --force-orig。")
             log("已 --force-orig，继续。")
     else:
-        log(f"提示: {code} 不在内置 No-Intro Rev0 表中，仅校验 GameCode 一致，不强制原版 SHA。")
+        log(f"提示: {identity} 不在内置 No-Intro Rev0 表中，仅校验 GameCode 一致，不强制原版 SHA。")
         log(f"  原版 SHA: {orig_sha}")
 
     use_cn_stem = not version_label and not friendly_name
