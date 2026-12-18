@@ -18,6 +18,8 @@ identity = GameCode(ROM 偏移 0xAC 起 4 字节 ASCII) + Rev(ROM 偏移 0xBC，
 
 例：`BPRJ00`（火红日版 Rev0）、`BPGJ00`（叶绿）、`BPEJ00`（绿宝石）。SD 路径：`_gba/titles/<identity>.patch`。不要把 `.patch.json` 拷进 SD／ZIP。
 
+工具按原版 ROM 的游戏码和版本字节（0xBC）选择校验规则。日版火红、叶绿和绿宝石的 Rev 0 仍校验内置 SHA-256。Rev 1（1.1）无需勾选强制选项，直接生成如 `BPRJ01.patch` 或 `BPGJ01.patch` 的补丁。请自行确认底 ROM 来源和版本。
+
 ## 硬限制
 
 1. **原版与汉化 GameCode 必须相同**（脚本会拦）。
@@ -87,7 +89,7 @@ gcc PatchToolForGbaR3.c -o PatchToolForGbaR3 -O2 -std=c99 -Wall
 | `--name NAME` | ZIP／说明里的友好名（默认：已知码表 FireRed／LeafGreen／Emerald／Ruby／Sapphire，否则用 GameCode） |
 | `--out DIR` | 输出目录 |
 | `--tool PATH` | PatchTool 可执行文件 |
-| `--force-orig` | 原版 SHA 与内置 No-Intro Rev0 表不符时仍继续（仅 BPRJ／BPGJ／BPEJ 会硬拦；其它码只警告） |
+| `--force-orig` | 原版 SHA 与内置 No-Intro Rev0 表不符时仍继续（仅 BPRJ00、BPGJ00、BPEJ00 默认强制校验） |
 | `--skip-verify` | 跳过 apply 还原核对（不推荐） |
 | `--game firered\|leafgreen\|emerald` | 可选提示，校验与 GameCode 一致 |
 

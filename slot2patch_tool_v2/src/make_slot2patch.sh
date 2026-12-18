@@ -22,9 +22,9 @@ FORCE_ORIG=0
 FRIENDLY_NAME=""
 GAME_HINT=""
 
-ORIG_SHA_BPRJ="1e4af44b0c75cc8649bfb8649dc4ae5850bf5358bd6b9cd0bf779c99f9db1486"
-ORIG_SHA_BPGJ="2957b392dc09fc8df45a660af5493368d7bd378d299862f4cc115998e9da0bf2"
-ORIG_SHA_BPEJ="33f5610b9186b4add09fef68895deb00f552b997b3d133b5a961e5123506343c"
+ORIG_SHA_BPRJ00="1e4af44b0c75cc8649bfb8649dc4ae5850bf5358bd6b9cd0bf779c99f9db1486"
+ORIG_SHA_BPGJ00="2957b392dc09fc8df45a660af5493368d7bd378d299862f4cc115998e9da0bf2"
+ORIG_SHA_BPEJ00="33f5610b9186b4add09fef68895deb00f552b997b3d133b5a961e5123506343c"
 MAX_PATCH_BLOCKS=4096
 
 usage() {
@@ -72,11 +72,11 @@ friendly_name_for_code() {
   esac
 }
 
-expected_orig_sha_for_code() {
+expected_orig_sha_for_identity() {
   case "$1" in
-    BPRJ) echo "$ORIG_SHA_BPRJ" ;;
-    BPGJ) echo "$ORIG_SHA_BPGJ" ;;
-    BPEJ) echo "$ORIG_SHA_BPEJ" ;;
+    BPRJ00) echo "$ORIG_SHA_BPRJ00" ;;
+    BPGJ00) echo "$ORIG_SHA_BPGJ00" ;;
+    BPEJ00) echo "$ORIG_SHA_BPEJ00" ;;
     *) echo "" ;;
   esac
 }
@@ -153,13 +153,13 @@ fi
 if [ -n "$FRIENDLY_NAME" ]; then GAME_NAME="$FRIENDLY_NAME"
 else GAME_NAME="$(friendly_name_for_code "$CODE")"; fi
 
-EXPECTED_ORIG="$(expected_orig_sha_for_code "$CODE")"
+EXPECTED_ORIG="$(expected_orig_sha_for_identity "$ID")"
 ORIG_SHA="$(sha256_file "$ORIG")"
 CN_SHA="$(sha256_file "$CN")"
 
 if [ -n "$EXPECTED_ORIG" ]; then
   if [ "$ORIG_SHA" != "$EXPECTED_ORIG" ]; then
-    echo "警告: 原版 SHA 与常见 No-Intro Rev0 不一致（$CODE）。" >&2
+    echo "警告: 原版 SHA 与常见 No-Intro Rev0 不一致（$ID）。" >&2
     echo "  期望: $EXPECTED_ORIG" >&2
     echo "  实际: $ORIG_SHA" >&2
     if [ "$FORCE_ORIG" -ne 1 ]; then
@@ -168,7 +168,7 @@ if [ -n "$EXPECTED_ORIG" ]; then
     echo "已 --force-orig，继续。" >&2
   fi
 else
-  echo "提示: $CODE 不在内置 No-Intro Rev0 表中，仅校验 GameCode 一致，不强制原版 SHA。" >&2
+  echo "提示: $ID 不在内置 No-Intro Rev0 表中，仅校验 GameCode 一致，不强制原版 SHA。" >&2
   echo "  原版 SHA: $ORIG_SHA" >&2
 fi
 

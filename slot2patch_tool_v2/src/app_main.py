@@ -11,7 +11,7 @@ def _bundle_check():
         import gui_slot2patch
         import slot2patch_core
         base = slot2patch_core.SCRIPT_DIR
-        tool = base / "PatchToolForGbaR3.exe"
+        tool = base / ("PatchToolForGbaR3.exe" if sys.platform == "win32" else "PatchToolForGbaR3")
         cfg = base / "_gba" / "configs"
         n = len(list(cfg.glob("*.json"))) if cfg.is_dir() else 0
         dirs = [base, gui_lrscan.HERE, gui_slot2patch.SCRIPT_DIR]
